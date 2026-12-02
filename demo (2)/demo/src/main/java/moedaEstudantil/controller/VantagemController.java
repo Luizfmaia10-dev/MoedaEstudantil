@@ -33,10 +33,10 @@ public class VantagemController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VantagemDTO> criar(@PathVariable Long empresaId,
-                                             @RequestParam String nome,
-                                             @RequestParam String descricao,
-                                             @RequestParam Integer custoMoedas,
-                                             @RequestParam(required = false) MultipartFile foto) {
+                                             @RequestParam(name = "nome") String nome,
+                                             @RequestParam(name = "descricao") String descricao,
+                                             @RequestParam(name = "custoMoedas") Integer custoMoedas,
+                                             @RequestParam(name = "foto", required = false) MultipartFile foto) {
         VantagemDTO criada = vantagemService.criar(empresaId, nome, descricao, custoMoedas, foto);
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
@@ -44,10 +44,10 @@ public class VantagemController {
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public VantagemDTO atualizar(@PathVariable Long empresaId,
                                  @PathVariable Long id,
-                                 @RequestParam String nome,
-                                 @RequestParam String descricao,
-                                 @RequestParam Integer custoMoedas,
-                                 @RequestParam(required = false) MultipartFile foto) {
+                                 @RequestParam(name = "nome") String nome,
+                                 @RequestParam(name = "descricao") String descricao,
+                                 @RequestParam(name = "custoMoedas") Integer custoMoedas,
+                                 @RequestParam(name = "foto", required = false) MultipartFile foto) {
         return vantagemService.atualizar(empresaId, id, nome, descricao, custoMoedas, foto);
     }
 
