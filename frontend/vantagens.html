@@ -13,7 +13,7 @@
     .vant-topo h1 { font-size: 1.25rem; color: var(--primary-deep); }
     .vant-topo small { color: var(--text-muted); }
     .btn-nova { background: var(--primary-yellow); color: #163300; border: none; border-radius: var(--radius-md); padding: .6rem 1.1rem; font-weight: 700; cursor: pointer; }
-    .btn-nova:hover { background: var(--primary-deep); }
+    .btn-nova:hover { background: var(--primary-deep); color: #fff; }
     .vant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; list-style: none; }
     .vant-card { background: var(--bg-white); border: 1px solid var(--border-yellow); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column; }
     .vant-foto { width: 100%; height: 160px; object-fit: cover; background: var(--primary-subtle); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
@@ -21,6 +21,7 @@
     .vant-corpo h3 { font-size: 1rem; margin-bottom: .35rem; }
     .vant-corpo p { font-size: .85rem; color: var(--text-secondary); }
     .vant-custo { display: inline-block; margin-top: .6rem; background: var(--primary-subtle); color: var(--primary-deep); font-weight: 700; padding: .2rem .65rem; border-radius: var(--radius-full); font-size: .85rem; }
+    .vant-politica { display: block; margin-top: .45rem; font-size: .78rem; color: var(--text-muted); background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: .35rem .55rem; }
     .vant-acoes { display: flex; gap: .5rem; padding: .75rem 1rem; border-top: 1px solid var(--border-subtle); }
     .vant-acoes button { flex: 1; padding: .4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-yellow); background: #fff; cursor: pointer; }
     .vant-acoes .remover { color: var(--color-danger); border-color: #fecaca; }
@@ -28,12 +29,15 @@
     #vantErro { color: var(--color-danger); background: var(--color-danger-bg); border-radius: var(--radius-md); }
     .modal-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
     .modal-fundo.aberto { display: flex; }
-    .modal { background: #fff; border-radius: var(--radius-lg); width: 100%; max-width: 460px; padding: 1.5rem; max-height: 95vh; overflow: auto; }
+    .modal { background: #fff; border-radius: var(--radius-lg); width: 100%; max-width: 480px; padding: 1.5rem; max-height: 95vh; overflow: auto; }
     .modal h2 { margin-bottom: 1rem; font-size: 1.1rem; color: var(--primary-deep); }
     .campo { margin-bottom: .9rem; }
     .campo label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: .25rem; }
-    .campo input[type=text], .campo input[type=number], .campo textarea { width: 100%; padding: .5rem .6rem; border: 1px solid var(--border-yellow); border-radius: var(--radius-sm); font: inherit; }
+    .campo input[type=text], .campo input[type=number], .campo textarea, .campo select { width: 100%; padding: .5rem .6rem; border: 1px solid var(--border-yellow); border-radius: var(--radius-sm); font: inherit; background: #fff; }
     .campo textarea { min-height: 80px; resize: vertical; }
+    .campo-ajuda { display: block; font-size: .75rem; color: var(--text-muted); margin-top: .25rem; }
+    .politica-params { background: var(--primary-bg); border: 1px solid var(--border-yellow); border-radius: var(--radius-md); padding: .75rem .9rem; margin-bottom: .9rem; }
+    .politica-params .campo:last-child { margin-bottom: 0; }
     .previa { width: 100%; max-height: 160px; object-fit: cover; border-radius: var(--radius-md); margin-top: .5rem; display: none; }
     .form-erro { color: var(--color-danger); font-size: .85rem; margin-bottom: .75rem; display: none; }
     .modal-acoes { display: flex; gap: .5rem; justify-content: flex-end; }
@@ -60,7 +64,7 @@
     <div class="vant-topo">
       <div>
         <h1>Minhas Vantagens</h1>
-        <small>Vantagens ativas oferecidas aos alunos</small>
+        <small>Vantagens ativas e políticas de benefício oferecidas aos alunos</small>
       </div>
       <button type="button" id="btnNova" class="btn-nova">+ Nova vantagem</button>
     </div>
@@ -85,9 +89,57 @@
         <textarea id="fDescricao" maxlength="500"></textarea>
       </div>
       <div class="campo">
-        <label for="fCusto">Custo (moedas)</label>
+        <label for="fCusto">Custo base (moedas)</label>
         <input type="number" id="fCusto" min="1" step="1">
       </div>
+
+      <div class="campo">
+        <label for="fTipoPolitica">Política de benefício</label>
+        <select id="fTipoPolitica">
+          <option value="FIXO">Benefício Fixo (preço padrão ou desconto fixo em moedas)</option>
+          <option value="PERCENTUAL">Benefício Percentual (% fixo sobre o custo base)</option>
+          <option value="PROGRESSIVO">Benefício Progressivo (cresce a cada resgate do aluno)</option>
+          <option value="POR_PONTUACAO">Benefício por Pontuação (desconto por mérito acumulado)</option>
+        </select>
+      </div>
+
+      <div id="politicaParams" class="politica-params">
+        <div id="grupoFixo" class="campo">
+          <label for="fDescontoFixo">Desconto fixo (moedas)</label>
+          <input type="number" id="fDescontoFixo" min="0" step="1" placeholder="0 para preço cheio">
+          <span class="campo-ajuda">Deve ser menor que o custo base (custo final mínimo: 1 moeda).</span>
+        </div>
+
+        <div id="grupoPercentual" class="campo" hidden>
+          <label for="fDescontoPercentual">Percentual de desconto (%)</label>
+          <input type="number" id="fDescontoPercentual" min="1" max="90" step="1" placeholder="Ex.: 20">
+          <span class="campo-ajuda">Valor entre 1% e 90%.</span>
+        </div>
+
+        <div id="grupoProgressivo" hidden>
+          <div class="campo">
+            <label for="fPercentualPorResgate">Percentual adicional por resgate anterior (%)</label>
+            <input type="number" id="fPercentualPorResgate" min="1" max="50" step="1" placeholder="Ex.: 10">
+          </div>
+          <div class="campo">
+            <label for="fPercentualMaximo">Teto máximo de desconto (%)</label>
+            <input type="number" id="fPercentualMaximo" min="1" max="90" step="1" placeholder="Ex.: 30">
+            <span class="campo-ajuda">Limite entre o percentual por resgate e 90%.</span>
+          </div>
+        </div>
+
+        <div id="grupoPorPontuacao" hidden>
+          <div class="campo">
+            <label for="fPontuacaoMinima">Pontuação mínima (moedas já recebidas pelo aluno)</label>
+            <input type="number" id="fPontuacaoMinima" min="1" step="1" placeholder="Ex.: 100">
+          </div>
+          <div class="campo">
+            <label for="fDescontoPontuacao">Percentual de desconto ao atingir a meta (%)</label>
+            <input type="number" id="fDescontoPontuacao" min="1" max="90" step="1" placeholder="Ex.: 25">
+          </div>
+        </div>
+      </div>
+
       <div class="campo">
         <label for="fFoto">Foto do produto <span id="fotoDica" style="font-weight:400;color:var(--text-muted);"></span></label>
         <input type="file" id="fFoto" accept="image/jpeg,image/png,image/webp,image/gif">

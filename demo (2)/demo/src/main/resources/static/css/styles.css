@@ -708,6 +708,10 @@ body {
 .benefit-body p { display: -webkit-box; flex: 1; overflow: hidden; color: var(--text-secondary); font-size: .9rem; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .benefit-footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; border-top: 1px solid var(--border-subtle); }
 .benefit-cost { color: var(--primary-deep); font-weight: 800; }
+.benefit-cost-row { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
+.benefit-cost-original { color: var(--text-muted); font-size: .82rem; text-decoration: line-through; }
+.benefit-policy-badge { display: inline-block; margin-top: .5rem; padding: .22rem .55rem; border-radius: var(--radius-sm); background: var(--primary-subtle); color: var(--primary-deep); font-size: .74rem; font-weight: 650; }
+.benefit-policy-badge.is-muted { background: var(--bg-page); color: var(--text-muted); border: 1px solid var(--border-subtle); }
 .benefit-price { display: grid; gap: .15rem; }
 .benefit-price small { color: var(--color-success); font-size: .72rem; font-weight: 650; }
 .benefit-price small.is-unavailable { color: var(--color-danger); }

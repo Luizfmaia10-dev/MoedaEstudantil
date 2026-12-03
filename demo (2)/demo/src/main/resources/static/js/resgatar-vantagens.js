@@ -5,7 +5,7 @@ function normalizar(texto) {
 function filtrarVantagens(vantagens, termo, somenteDisponiveis, saldo) {
   const busca = normalizar(termo);
   return (vantagens || []).filter(vantagem => {
-    const texto = normalizar(`${vantagem.nome || ''} ${vantagem.descricao || ''} ${vantagem.empresaNome || ''}`);
+    const texto = normalizar(`${vantagem.nome || ''} ${vantagem.descricao || ''} ${vantagem.empresaNome || ''} ${vantagem.descricaoBeneficio || ''}`);
     return (!busca || texto.includes(busca)) && (!somenteDisponiveis || Number(vantagem.custoMoedas) <= Number(saldo));
   });
 }
@@ -30,6 +30,17 @@ function escaparR(texto) {
 
 async function fecharModalR() {
   await window.modalGsap.fechar($r('modal'), $r('modalPainel'));
+}
+
+function badgeBeneficio(v) {
+  if (!v.descricaoBeneficio) return '';
+  if (v.desconto > 0) {
+    return `<span class="benefit-policy-badge">${escaparR(v.descricaoBeneficio)}</span>`;
+  }
+  if (v.tipoPolitica && v.tipoPolitica !== 'FIXO') {
+    return `<span class="benefit-policy-badge is-muted">${escaparR(v.descricaoBeneficio)}</span>`;
+  }
+  return '';
 }
 
 function renderizar() {
@@ -59,15 +70,23 @@ function renderizar() {
   $r('gradeVantagens').innerHTML = vantagens.map(v => {
     const foto = window.resgateApi.foto(v.fotoUrl);
     const state = catalogViewModel(v, catalogo.saldo);
+    const temDesconto = Number(v.desconto) > 0 && Number(v.custoOriginal) > Number(v.custoMoedas);
     return `<li class="benefit-card">
       ${foto ? `<img src="${escaparR(foto)}" alt="${escaparR(v.nome)}" loading="lazy">` : '<div class="benefit-placeholder" aria-hidden="true">ME</div>'}
       <div class="benefit-body">
         <span class="benefit-company">${escaparR(v.empresaNome)}</span>
         <h2>${escaparR(v.nome)}</h2>
         <p>${escaparR(v.descricao)}</p>
+        ${badgeBeneficio(v)}
       </div>
       <div class="benefit-footer">
-        <div class="benefit-price"><span class="benefit-cost">${v.custoMoedas} moedas</span><small class="${state.disabled ? 'is-unavailable' : ''}">${state.availability}</small></div>
+        <div class="benefit-price">
+          <div class="benefit-cost-row">
+            ${temDesconto ? `<span class="benefit-cost-original">${v.custoOriginal} moedas</span>` : ''}
+            <span class="benefit-cost">${v.custoMoedas} moedas</span>
+          </div>
+          <small class="${state.disabled ? 'is-unavailable' : ''}">${state.availability}</small>
+        </div>
         <button class="btn-primary" type="button" data-id="${v.id}" ${state.disabled ? `disabled title="${state.availability}"` : ''}>${state.buttonLabel}</button>
       </div>
     </li>`;
@@ -77,7 +96,10 @@ function renderizar() {
 function confirmar(vantagem, gatilho) {
   vantagemPendente = vantagem;
   $r('modalTitulo').textContent = 'Confirmar resgate';
-  $r('modalCorpo').innerHTML = `Resgatar <strong>${escaparR(vantagem.nome)}</strong> por <strong>${vantagem.custoMoedas} moedas</strong>? O cupom será exibido na tela após a confirmação.`;
+  const detalheDesconto = Number(vantagem.desconto) > 0
+    ? `<br><small style="color:var(--primary-deep);font-weight:600;">${escaparR(vantagem.descricaoBeneficio)} (de ${vantagem.custoOriginal} por ${vantagem.custoMoedas} moedas)</small>`
+    : '';
+  $r('modalCorpo').innerHTML = `Resgatar <strong>${escaparR(vantagem.nome)}</strong> por <strong>${vantagem.custoMoedas} moedas</strong>?${detalheDesconto}<br>O cupom será exibido na tela após a confirmação.`;
   $r('modalCancelar').hidden = false;
   $r('modalConfirmar').hidden = false;
   $r('modalConfirmar').textContent = 'Confirmar resgate';
@@ -86,11 +108,19 @@ function confirmar(vantagem, gatilho) {
 
 function sucesso(resultado) {
   $r('modalTitulo').textContent = 'Resgate confirmado';
-  $r('modalCorpo').innerHTML = `Seu cupom foi gerado. Guarde este código para apresentar à empresa parceira.<span class="coupon-code">${escaparR(resultado.codigoCupom)}</span>`;
+  const detalheSnapshot = Number(resultado.desconto) > 0
+    ? `<p style="margin-top:.5rem;font-size:.86rem;color:var(--primary-deep);"><strong>Benefício aplicado:</strong> ${escaparR(resultado.descricaoBeneficio)} — custo final de <strong>${resultado.custoFinal} moedas</strong>.</p>`
+    : '';
+  $r('modalCorpo').innerHTML = `Seu cupom foi gerado. Guarde este código para apresentar à empresa parceira.${detalheSnapshot}<span class="coupon-code">${escaparR(resultado.codigoCupom)}</span>`;
   $r('modalCancelar').hidden = true;
   $r('modalConfirmar').hidden = false;
   $r('modalConfirmar').textContent = 'Concluir';
   window.modalGsap.abrir($r('modal'), $r('modalPainel'));
+}
+
+async function recarregarCatalogo() {
+  catalogo = await window.resgateApi.catalogo(alunoId);
+  renderizar();
 }
 
 function inicializarCatalogo() {
@@ -100,7 +130,7 @@ function inicializarCatalogo() {
     $r('estadoCatalogo').classList.add('error');
     return;
   }
-  window.resgateApi.catalogo(alunoId).then(dados => { catalogo = dados; renderizar(); }).catch(e => {
+  recarregarCatalogo().catch(e => {
     $r('estadoCatalogo').textContent = e instanceof TypeError ? 'Backend indisponível. Inicie o servidor Spring Boot.' : e.message;
     $r('estadoCatalogo').classList.add('error');
   });
@@ -115,9 +145,9 @@ function inicializarCatalogo() {
     $r('modalConfirmar').disabled = true;
     try {
       const resultado = await window.resgateApi.resgatar(alunoId, vantagemPendente.id);
-      catalogo.saldo = resultado.saldoAtual;
       await fecharModalR();
-      renderizar();
+      // Recarrega catalogo para refletir novo saldo e eventual avanco de beneficio progressivo
+      await recarregarCatalogo();
       sucesso(resultado);
     } catch (e) {
       await fecharModalR();

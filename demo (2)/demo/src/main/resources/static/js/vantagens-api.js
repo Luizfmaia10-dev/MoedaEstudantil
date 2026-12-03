@@ -1,6 +1,6 @@
 /**
- * SISTEMA DE MOEDA ESTUDANTIL - SERVIÇO DE VANTAGENS (RF-008)
- * CRUD de vantagens da empresa parceira, com upload da foto do produto (multipart).
+ * SISTEMA DE MOEDA ESTUDANTIL - SERVIÇO DE VANTAGENS (RF-008 + Strategy Políticas de Benefício)
+ * CRUD de vantagens da empresa parceira, com upload da foto do produto (multipart) e política de benefício.
  */
 
 const VANTAGENS_API_ORIGIN = 'http://localhost:8080';
@@ -19,11 +19,24 @@ class VantagemService {
     }
   }
 
-  _formData({ nome, descricao, custoMoedas, foto }) {
+  _formData({ nome, descricao, custoMoedas, foto, tipoPolitica, valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima }) {
     const fd = new FormData();
     fd.append('nome', nome);
     fd.append('descricao', descricao);
     fd.append('custoMoedas', custoMoedas);
+    if (tipoPolitica) fd.append('tipoPolitica', tipoPolitica);
+    if (valorDesconto !== null && valorDesconto !== undefined && valorDesconto !== '') {
+      fd.append('valorDesconto', valorDesconto);
+    }
+    if (percentualPorResgate !== null && percentualPorResgate !== undefined && percentualPorResgate !== '') {
+      fd.append('percentualPorResgate', percentualPorResgate);
+    }
+    if (percentualMaximo !== null && percentualMaximo !== undefined && percentualMaximo !== '') {
+      fd.append('percentualMaximo', percentualMaximo);
+    }
+    if (pontuacaoMinima !== null && pontuacaoMinima !== undefined && pontuacaoMinima !== '') {
+      fd.append('pontuacaoMinima', pontuacaoMinima);
+    }
     if (foto) fd.append('foto', foto);
     return fd;
   }
