@@ -33,7 +33,7 @@ O sistema tem o objetivo de estimular o reconhecimento do mérito estudantil atr
 - **RF-011:** O professor pode cadastrar critérios de transferência.
 - **RF-012:** O aluno pode solicitar transferência de moeda para outro aluno.
 - **RF-013:** O professor pode avaliar solicitações de transferência.
-
+a
 ### 1.2 Requisitos não funcionais (RNF):
 - **RNF-001:** O sistema deve ser desenvolvido utilizando a arquitetura MVC.
 - **RNF-002:** O sistema deve implementar uma estratégia de acesso ao banco de dados, como ORM ou Padrão DAO.
