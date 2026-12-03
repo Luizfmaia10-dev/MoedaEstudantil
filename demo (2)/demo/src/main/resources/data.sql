@@ -96,3 +96,16 @@ INSERT IGNORE INTO conta (id, saldo_corrente, usuario_id) VALUES (8, 100, 8);
 -- 9. RF-013: Solicitacao pendente de exemplo para o Professor 1 (Glender) avaliar
 INSERT IGNORE INTO solicitacao_transferencia (id, data_solicitacao, quantidade, status, justificativa, remetente_id, destinatario_id, avaliador_id)
 VALUES (1, '2026-10-15 11:00:00', 15, 'PENDENTE', 'Mariana me ajudou na revisao do projeto de Laboratorio', 4, 6, 1);
+
+
+-- 10. Politicas de Beneficio (Strategy): define default nas vantagens antigas e adiciona exemplos das 4 politicas
+UPDATE vantagem SET tipo_politica = 'FIXO', politica_valor_desconto = 0 WHERE tipo_politica IS NULL;
+
+INSERT IGNORE INTO vantagem (id, nome, descricao, foto_url, custo_moedas, ativa, empresa_id, tipo_politica, politica_valor_desconto)
+VALUES (3, 'Cafe Especial + Pao de Queijo', 'Promocao com 20% de desconto percentual', NULL, 50, true, 5, 'PERCENTUAL', 20);
+
+INSERT IGNORE INTO vantagem (id, nome, descricao, foto_url, custo_moedas, ativa, empresa_id, tipo_politica, politica_percentual_por_resgate, politica_percentual_maximo)
+VALUES (4, 'Kit Caderno Universitario', 'Desconto progressivo por fidelidade de resgates (+10% por resgate, ate 30%)', NULL, 50, true, 5, 'PROGRESSIVO', 10, 30);
+
+INSERT IGNORE INTO vantagem (id, nome, descricao, foto_url, custo_moedas, ativa, empresa_id, tipo_politica, politica_valor_desconto, politica_pontuacao_minima)
+VALUES (5, 'Voucher Livraria do Campus', '25% de desconto para alunos com pelo menos 100 moedas recebidas em merito', NULL, 60, true, 5, 'POR_PONTUACAO', 25, 100);
