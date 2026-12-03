@@ -1,6 +1,10 @@
 package moedaEstudantil.model;
 
 import jakarta.persistence.*;
+import moedaEstudantil.beneficio.ParametrosPoliticaBeneficio;
+import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "vantagem")
@@ -16,6 +20,15 @@ public class Vantagem {
 
     // Exclusao logica: preserva o historico de resgates que referenciam a vantagem
     private Boolean ativa = true;
+
+    // Estrategia de calculo de beneficio escolhida pela empresa parceira
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "tipo_politica", length = 30)
+    private TipoPoliticaBeneficio tipoPolitica = TipoPoliticaBeneficio.FIXO;
+
+    @Embedded
+    private ParametrosPoliticaBeneficio parametrosPolitica = new ParametrosPoliticaBeneficio();
 
     @ManyToOne
     @JoinColumn(name = "empresa_id")
@@ -33,6 +46,18 @@ public class Vantagem {
     public void setCustoMoedas(Integer custoMoedas) { this.custoMoedas = custoMoedas; }
     public Boolean getAtiva() { return ativa == null || ativa; }
     public void setAtiva(Boolean ativa) { this.ativa = ativa; }
+    public TipoPoliticaBeneficio getTipoPolitica() {
+        return tipoPolitica == null ? TipoPoliticaBeneficio.FIXO : tipoPolitica;
+    }
+    public void setTipoPolitica(TipoPoliticaBeneficio tipoPolitica) {
+        this.tipoPolitica = tipoPolitica == null ? TipoPoliticaBeneficio.FIXO : tipoPolitica;
+    }
+    public ParametrosPoliticaBeneficio getParametrosPolitica() {
+        return parametrosPolitica == null ? new ParametrosPoliticaBeneficio() : parametrosPolitica;
+    }
+    public void setParametrosPolitica(ParametrosPoliticaBeneficio parametrosPolitica) {
+        this.parametrosPolitica = parametrosPolitica == null ? new ParametrosPoliticaBeneficio() : parametrosPolitica;
+    }
     public EmpresaParceira getEmpresa() { return empresa; }
     public void setEmpresa(EmpresaParceira empresa) { this.empresa = empresa; }
 }

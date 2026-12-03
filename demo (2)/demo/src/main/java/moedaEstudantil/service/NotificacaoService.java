@@ -1,5 +1,6 @@
 package moedaEstudantil.service;
 
+import moedaEstudantil.beneficio.ResultadoBeneficio;
 import moedaEstudantil.email.EmailMensagem;
 import moedaEstudantil.email.NotificacaoTemplates;
 import moedaEstudantil.model.Aluno;
@@ -29,6 +30,11 @@ public class NotificacaoService {
     @Transactional
     public void notificarResgate(Aluno aluno, Vantagem vantagem, String codigo) {
         agendar(templates.resgate(aluno, vantagem, codigo));
+    }
+
+    @Transactional
+    public void notificarResgate(Aluno aluno, Vantagem vantagem, String codigo, ResultadoBeneficio beneficio) {
+        agendar(templates.resgate(aluno, vantagem, codigo, beneficio));
     }
 
     private void agendar(List<EmailMensagem> mensagens) {

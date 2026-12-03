@@ -1,5 +1,7 @@
 package moedaEstudantil.service;
 
+import moedaEstudantil.beneficio.ParametrosPoliticaBeneficio;
+import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.model.EmpresaParceira;
 import moedaEstudantil.model.Vantagem;
 import moedaEstudantil.repository.EmpresaParceiraRepository;
@@ -119,5 +121,22 @@ class VantagemServiceTest {
 
         assertEquals(404, assertThrows(ResponseStatusException.class,
                 () -> service.buscar(5L, 1L)).getStatusCode().value());
+    }
+
+    @Test
+    void criaVantagemComPoliticaProgressivaERejeitaParametrosInvalidos() {
+        when(storage.salvarImagem(any())).thenReturn("/uploads/nova.png");
+
+        var dto = service.criar(5L, "Kit", "Caderno", 50, foto(),
+                TipoPoliticaBeneficio.PROGRESSIVO, ParametrosPoliticaBeneficio.progressivo(10, 30));
+
+        assertEquals("PROGRESSIVO", dto.getTipoPolitica());
+        assertEquals(10, dto.getPercentualPorResgate());
+        assertEquals(30, dto.getPercentualMaximo());
+
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> service.criar(5L, "Kit", "Caderno", 50, foto(),
+                        TipoPoliticaBeneficio.PERCENTUAL, ParametrosPoliticaBeneficio.percentual(99)))
+                .getStatusCode().value());
     }
 }

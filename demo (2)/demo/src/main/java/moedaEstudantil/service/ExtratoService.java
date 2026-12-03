@@ -75,7 +75,15 @@ public class ExtratoService {
             dto.setCategoria(CATEGORIA_RESGATE);
             String vantagem = r.getVantagem() == null ? "vantagem" : r.getVantagem().getNome();
             String cupom = r.getCodigoCupom() == null ? "" : " (cupom " + r.getCodigoCupom() + ")";
-            dto.setDescricao("Resgatou " + vantagem + cupom);
+            // Usa sempre o snapshot gravado no resgate, nunca recalcula pela politica atual da vantagem
+            String detalheBeneficio = "";
+            if (r.getAplicacaoBeneficio() != null
+                    && r.getAplicacaoBeneficio().getDesconto() != null
+                    && r.getAplicacaoBeneficio().getDesconto() > 0
+                    && r.getAplicacaoBeneficio().getDescricaoAplicada() != null) {
+                detalheBeneficio = " — " + r.getAplicacaoBeneficio().getDescricaoAplicada();
+            }
+            dto.setDescricao("Resgatou " + vantagem + cupom + detalheBeneficio);
         } else if (t instanceof TransferenciaEntreAlunos tr) {
             dto.setCategoria(CATEGORIA_TRANSFERENCIA);
             SolicitacaoTransferencia s = tr.getSolicitacao();

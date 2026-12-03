@@ -1,5 +1,7 @@
 package moedaEstudantil.service;
 
+import moedaEstudantil.beneficio.ResultadoBeneficio;
+import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.email.NotificacaoTemplates;
 import moedaEstudantil.model.*;
 import moedaEstudantil.repository.EmailPendenteRepository;
@@ -64,5 +66,24 @@ class NotificacaoServiceTest {
         assertTrue(mensagens.stream().allMatch(e -> e.mensagem().texto().contains("CUPOM-ABC12345")
                 && e.mensagem().texto().contains("Combo Lanche")));
         assertNotEquals(mensagens.get(0).getId(), mensagens.get(1).getId());
+    }
+
+    @Test
+    void emailDeResgateUsaCustoEDescricaoDoSnapshotDeBeneficio() {
+        EmpresaParceira empresa = new EmpresaParceira();
+        empresa.setNome("Cantina");
+        empresa.setEmail("empresa@teste.com");
+        Vantagem vantagem = new Vantagem();
+        vantagem.setNome("Cafe Especial");
+        vantagem.setCustoMoedas(50);
+        vantagem.setEmpresa(empresa);
+        var resultado = new ResultadoBeneficio(50, 40, 10, TipoPoliticaBeneficio.PERCENTUAL,
+                "Desconto percentual de 20% (-10 moedas)");
+
+        service.notificarResgate(aluno, vantagem, "CUPOM-DESC2026", resultado);
+        var mensagens = mensagens();
+
+        assertTrue(mensagens.stream().allMatch(e -> e.mensagem().texto().contains("40 moedas")
+                && e.mensagem().texto().contains("Desconto percentual de 20%")));
     }
 }

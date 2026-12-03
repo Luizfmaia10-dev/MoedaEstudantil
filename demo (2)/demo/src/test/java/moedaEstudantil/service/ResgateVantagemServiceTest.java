@@ -1,5 +1,9 @@
 package moedaEstudantil.service;
 
+import moedaEstudantil.beneficio.ParametrosPoliticaBeneficio;
+import moedaEstudantil.beneficio.ResultadoBeneficio;
+import moedaEstudantil.beneficio.StatusAplicacaoBeneficio;
+import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.model.Aluno;
 import moedaEstudantil.model.Conta;
 import moedaEstudantil.model.EmpresaParceira;
@@ -17,14 +21,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 class ResgateVantagemServiceTest {
 
@@ -71,6 +71,8 @@ class ResgateVantagemServiceTest {
         when(contaRepository.findByUsuarioId(4L)).thenReturn(Optional.of(conta));
         when(vantagemRepository.findById(1L)).thenReturn(Optional.of(vantagem));
         when(vantagemRepository.findAtivas()).thenReturn(List.of(vantagem));
+        when(transacaoRepository.countResgatesByAlunoId(4L)).thenReturn(0L);
+        when(transacaoRepository.somarMoedasRecebidasPorAlunoId(4L)).thenReturn(0L);
     }
 
     @Test
@@ -79,11 +81,81 @@ class ResgateVantagemServiceTest {
 
         assertEquals(30, conta.getSaldoCorrente());
         assertEquals(30, resultado.saldoAtual());
+        assertEquals(40, resultado.custoFinal());
+        assertEquals(0, resultado.desconto());
         assertTrue(resultado.codigoCupom().matches("CUPOM-[A-F0-9]{8}"));
         ArgumentCaptor<ResgateVantagem> captor = ArgumentCaptor.forClass(ResgateVantagem.class);
         verify(transacaoRepository).save(captor.capture());
         assertEquals(resultado.codigoCupom(), captor.getValue().getCodigoCupom());
-        verify(notificacaoService).notificarResgate(aluno, vantagem, resultado.codigoCupom());
+        assertEquals(StatusAplicacaoBeneficio.APLICADA, captor.getValue().getAplicacaoBeneficio().getStatus());
+        verify(notificacaoService).notificarResgate(eq(aluno), eq(vantagem), eq(resultado.codigoCupom()), any(ResultadoBeneficio.class));
+    }
+
+    @Test
+    void aplicaPoliticaPercentualEPermiteResgateQuandoCustoFinalCabeNoSaldo() {
+        vantagem.setCustoMoedas(50);
+        vantagem.setTipoPolitica(TipoPoliticaBeneficio.PERCENTUAL);
+        vantagem.setParametrosPolitica(ParametrosPoliticaBeneficio.percentual(20));
+        conta.setSaldoCorrente(42); // Menor que 50, mas suficiente para 40
+
+        var resultado = service.resgatar(4L, 1L);
+
+        assertEquals(50, resultado.custoOriginal());
+        assertEquals(10, resultado.desconto());
+        assertEquals(40, resultado.custoFinal());
+        assertEquals(2, conta.getSaldoCorrente());
+        assertEquals("PERCENTUAL", resultado.tipoPolitica());
+    }
+
+    @Test
+    void aplicaPoliticaProgressivaEPoliticaPorPontuacaoNoCatalogo() {
+        vantagem.setCustoMoedas(60);
+        vantagem.setTipoPolitica(TipoPoliticaBeneficio.POR_PONTUACAO);
+        vantagem.setParametrosPolitica(ParametrosPoliticaBeneficio.porPontuacao(100, 25));
+        when(transacaoRepository.somarMoedasRecebidasPorAlunoId(4L)).thenReturn(130L);
+
+        var catalogo = service.catalogo(4L);
+        var item = catalogo.vantagens().get(0);
+
+        assertEquals(60, item.custoOriginal());
+        assertEquals(45, item.custoMoedas());
+        assertEquals(15, item.desconto());
+        assertEquals("POR_PONTUACAO", item.tipoPolitica());
+    }
+
+    @Test
+    void snapshotNoResgateEExtratoNaoMudamSeEmpresaAlterarPoliticaDepois() {
+        vantagem.setCustoMoedas(50);
+        vantagem.setTipoPolitica(TipoPoliticaBeneficio.PERCENTUAL);
+        vantagem.setParametrosPolitica(ParametrosPoliticaBeneficio.percentual(20));
+
+        service.resgatar(4L, 1L);
+
+        ArgumentCaptor<ResgateVantagem> captor = ArgumentCaptor.forClass(ResgateVantagem.class);
+        verify(transacaoRepository).save(captor.capture());
+        ResgateVantagem resgateSalvo = captor.getValue();
+
+        // Empresa altera a politica e o preco da vantagem posteriormente
+        vantagem.setCustoMoedas(200);
+        vantagem.setTipoPolitica(TipoPoliticaBeneficio.FIXO);
+        vantagem.setParametrosPolitica(ParametrosPoliticaBeneficio.fixo(0));
+
+        // Snapshot do cupom antigo permanece intacto
+        assertEquals(40, resgateSalvo.getQuantidade());
+        assertEquals(TipoPoliticaBeneficio.PERCENTUAL, resgateSalvo.getAplicacaoBeneficio().getTipoPolitica());
+        assertEquals(50, resgateSalvo.getAplicacaoBeneficio().getCustoOriginal());
+        assertEquals(10, resgateSalvo.getAplicacaoBeneficio().getDesconto());
+        assertEquals(40, resgateSalvo.getAplicacaoBeneficio().getCustoFinal());
+        assertTrue(resgateSalvo.getAplicacaoBeneficio().getDescricaoAplicada().contains("20%"));
+
+        // Extrato tambem usa exclusivamente o snapshot gravado no resgate
+        when(transacaoRepository.findByContaIdOrderByDataHoraDescIdDesc(4L)).thenReturn(List.of(resgateSalvo));
+        var extratoService = new ExtratoService(contaRepository, transacaoRepository);
+        var extrato = extratoService.gerarExtrato(4L, null).orElseThrow();
+        var linha = extrato.getTransacoes().get(0);
+
+        assertEquals(40, linha.getQuantidade());
+        assertTrue(linha.getDescricao().contains("20%"));
     }
 
     @Test

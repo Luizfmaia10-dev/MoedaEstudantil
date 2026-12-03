@@ -1,5 +1,7 @@
 package moedaEstudantil.controller;
 
+import moedaEstudantil.beneficio.ParametrosPoliticaBeneficio;
+import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.dto.VantagemDTO;
 import moedaEstudantil.service.VantagemService;
 import org.springframework.http.HttpStatus;
@@ -36,8 +38,15 @@ public class VantagemController {
                                              @RequestParam String nome,
                                              @RequestParam String descricao,
                                              @RequestParam Integer custoMoedas,
-                                             @RequestParam(required = false) MultipartFile foto) {
-        VantagemDTO criada = vantagemService.criar(empresaId, nome, descricao, custoMoedas, foto);
+                                             @RequestParam(required = false) MultipartFile foto,
+                                             @RequestParam(required = false) TipoPoliticaBeneficio tipoPolitica,
+                                             @RequestParam(required = false) Integer valorDesconto,
+                                             @RequestParam(required = false) Integer percentualPorResgate,
+                                             @RequestParam(required = false) Integer percentualMaximo,
+                                             @RequestParam(required = false) Integer pontuacaoMinima) {
+        ParametrosPoliticaBeneficio params = new ParametrosPoliticaBeneficio(
+                valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima);
+        VantagemDTO criada = vantagemService.criar(empresaId, nome, descricao, custoMoedas, foto, tipoPolitica, params);
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
 
@@ -47,8 +56,15 @@ public class VantagemController {
                                  @RequestParam String nome,
                                  @RequestParam String descricao,
                                  @RequestParam Integer custoMoedas,
-                                 @RequestParam(required = false) MultipartFile foto) {
-        return vantagemService.atualizar(empresaId, id, nome, descricao, custoMoedas, foto);
+                                 @RequestParam(required = false) MultipartFile foto,
+                                 @RequestParam(required = false) TipoPoliticaBeneficio tipoPolitica,
+                                 @RequestParam(required = false) Integer valorDesconto,
+                                 @RequestParam(required = false) Integer percentualPorResgate,
+                                 @RequestParam(required = false) Integer percentualMaximo,
+                                 @RequestParam(required = false) Integer pontuacaoMinima) {
+        ParametrosPoliticaBeneficio params = new ParametrosPoliticaBeneficio(
+                valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima);
+        return vantagemService.atualizar(empresaId, id, nome, descricao, custoMoedas, foto, tipoPolitica, params);
     }
 
     @DeleteMapping("/{id}")

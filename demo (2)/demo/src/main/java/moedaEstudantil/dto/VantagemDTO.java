@@ -7,6 +7,11 @@ public class VantagemDTO {
     private String fotoUrl;
     private Integer custoMoedas;
     private Boolean ativa;
+    private String tipoPolitica;
+    private Integer valorDesconto;
+    private Integer percentualPorResgate;
+    private Integer percentualMaximo;
+    private Integer pontuacaoMinima;
     private Long empresaId;
     private String empresaNome;
 
@@ -27,6 +32,21 @@ public class VantagemDTO {
 
     public Boolean getAtiva() { return ativa; }
     public void setAtiva(Boolean ativa) { this.ativa = ativa; }
+
+    public String getTipoPolitica() { return tipoPolitica; }
+    public void setTipoPolitica(String tipoPolitica) { this.tipoPolitica = tipoPolitica; }
+
+    public Integer getValorDesconto() { return valorDesconto; }
+    public void setValorDesconto(Integer valorDesconto) { this.valorDesconto = valorDesconto; }
+
+    public Integer getPercentualPorResgate() { return percentualPorResgate; }
+    public void setPercentualPorResgate(Integer percentualPorResgate) { this.percentualPorResgate = percentualPorResgate; }
+
+    public Integer getPercentualMaximo() { return percentualMaximo; }
+    public void setPercentualMaximo(Integer percentualMaximo) { this.percentualMaximo = percentualMaximo; }
+
+    public Integer getPontuacaoMinima() { return pontuacaoMinima; }
+    public void setPontuacaoMinima(Integer pontuacaoMinima) { this.pontuacaoMinima = pontuacaoMinima; }
 
     public Long getEmpresaId() { return empresaId; }
     public void setEmpresaId(Long empresaId) { this.empresaId = empresaId; }
