@@ -1,8 +1,8 @@
-# Planejamento da funcionalidade 2.4 - Luizin
+# Funcionalidade 2.4 - Luizin
 
 ## Emissão de cupons e comprovantes de resgate - Factory Method
 
-Este documento planeja exclusivamente a funcionalidade 2.4 da Release 3. O objetivo é definir como o sistema emitirá documentos diferentes conforme a categoria da vantagem, mantendo a integração com o fluxo atual de resgate, a arquitetura MVC e as funcionalidades 2.2 e 2.3 planejadas pelos demais integrantes.
+Este documento registra a implementação da funcionalidade 2.4 da Release 3. O sistema emite documentos diferentes conforme a categoria da vantagem, integrado ao fluxo atual de resgate, à arquitetura MVC, à fila persistente de e-mails e às telas da empresa e do aluno.
 
 ## 1. Requisito
 
@@ -14,16 +14,16 @@ A seção 2.4 do enunciado exige a emissão de diferentes documentos conforme a 
 
 Todos os documentos compartilham geração de código, identificação do resgate e conteúdo para envio por e-mail, mas possuem dados e textos específicos. O sistema deve selecionar o mecanismo de criação adequado sem concentrar a instanciação em uma classe com condicionais extensas.
 
-## 2. Problema identificado
+## 2. Problema resolvido
 
-Atualmente, [`ResgateVantagemService`](<../demo (2)/demo/src/main/java/moedaEstudantil/service/ResgateVantagemService.java>) cria sempre o mesmo código:
+Antes desta implementação, [`ResgateVantagemService`](<../demo (2)/demo/src/main/java/moedaEstudantil/service/ResgateVantagemService.java>) criava sempre o mesmo tipo de código:
 
 ```java
 String codigo = "CUPOM-" + UUID.randomUUID().toString().replace("-", "")
         .substring(0, 8).toUpperCase();
 ```
 
-O serviço persiste esse texto em `ResgateVantagem`, devolve-o em `ResgateResultadoDTO` e o envia ao aluno e à empresa por meio de `NotificacaoService`. Não existe categoria da vantagem nem representação dos três tipos de documento.
+Agora o serviço delega a criação ao emissor registrado para a categoria, persiste o documento como snapshot em `ResgateVantagem`, devolve-o em `ResgateResultadoDTO` e o envia ao aluno e à empresa por meio de `NotificacaoService`.
 
 Adicionar restaurante, mensalidade e produto diretamente ao serviço criaria os seguintes problemas:
 
@@ -76,7 +76,7 @@ O padrão é adequado porque a variação principal está na criação do docume
 | `ResgateVantagemService` | Client | Solicita a emissão, persiste o snapshot e mantém débito e transação. |
 | `NotificacaoService` | Consumidor | Agenda os e-mails usando o conteúdo do documento já criado. |
 
-## 5. Estrutura proposta
+## 5. Estrutura implementada
 
 ### 5.1 Contratos principais
 
@@ -85,6 +85,7 @@ public interface DocumentoResgate {
     String codigo();
     Long resgateId();
     TipoDocumentoResgate tipo();
+    Date emissao();
     Date validade();
     String titulo();
     String conteudo();
@@ -136,13 +137,13 @@ Uma nova categoria exigirá um novo produto e um novo emissor. O seletor e o ser
 | Comprovante de mensalidade | código, resgate, emissão, validade, aluno, empresa | identificação do aluno e valor do benefício |
 | Voucher de produto | código, resgate, emissão, validade, aluno, empresa | identificação do produto e instruções de retirada |
 
-O valor ou a descrição do benefício virá do resultado persistido pela funcionalidade 2.2. A funcionalidade 2.4 apenas apresenta esse resultado; ela não recalcula desconto. Da mesma forma, o estado do resgate continuará sob responsabilidade da funcionalidade 2.3.
+A implementação consome o `ResultadoBeneficio` calculado pela Strategy da funcionalidade 2.2 e preservado em `AplicacaoBeneficio` pela funcionalidade 2.3. A descrição aplicada desse snapshot alimenta o documento sem recalcular o desconto. Como o ciclo atual ainda não oferece prazo configurável, a validade documental é de 30 dias a partir da emissão.
 
 ## 7. Persistência e compatibilidade
 
-`Vantagem` receberá o campo obrigatório `categoria`. Para preservar vantagens já cadastradas durante a atualização do banco, registros antigos serão tratados inicialmente como `PRODUTO`.
+`Vantagem` possui o campo obrigatório `categoria`. Para preservar vantagens já cadastradas durante a atualização do banco, o getter e o script de dados tratam registros antigos sem categoria como `PRODUTO`.
 
-`ResgateVantagem` continuará usando os campos existentes `codigoCupom` e `dataHora`. Serão adicionados somente os dados necessários para preservar o documento emitido:
+`ResgateVantagem` continua usando os campos existentes `codigoCupom` e `dataHora` e possui os dados necessários para preservar o documento emitido:
 
 | Campo | Finalidade |
 | --- | --- |
@@ -150,10 +151,11 @@ O valor ou a descrição do benefício virá do resultado persistido pela funcio
 | `tipoDocumento` | Registra qual produto concreto foi gerado. |
 | `dataValidadeDocumento` | Permite informar e validar o prazo de utilização. |
 | `conteudoDocumento` | Snapshot do texto disponibilizado no momento do resgate, persistido como `@Lob`. |
+| `tituloDocumento` | Título original apresentado na tela, no extrato e no e-mail. |
 
-O snapshot evita que mudanças posteriores no nome da vantagem, empresa ou instruções alterem documentos antigos. Não será criada uma nova tabela ou uma hierarquia JPA para os três produtos, pois o requisito pode ser atendido com o snapshot associado ao resgate existente.
+O snapshot evita que mudanças posteriores no nome da vantagem, empresa ou instruções alterem documentos antigos. Não foi criada nova tabela ou hierarquia JPA para os três produtos; o snapshot fica associado ao resgate existente.
 
-Dentro da mesma transação, o serviço salvará o resgate preliminar para obter seu identificador antes de chamar o emissor. Depois da emissão, atualizará o mesmo registro com o snapshot. Se qualquer etapa falhar, o rollback removerá o registro preliminar e desfará o débito e as mensagens de e-mail. A sequência numérica do banco poderá manter uma lacuna, o que não afeta o negócio.
+Dentro da mesma transação, o serviço salva o resgate preliminar para obter seu identificador antes de chamar o emissor. Depois da emissão, atualiza o mesmo registro com o snapshot. Se qualquer etapa falhar, o rollback remove o registro preliminar e desfaz o débito e as mensagens de e-mail. A sequência numérica do banco pode manter uma lacuna, o que não afeta o negócio.
 
 ## 8. Diagrama de classes
 
@@ -164,6 +166,7 @@ classDiagram
         +codigo() String
         +resgateId() Long
         +tipo() TipoDocumentoResgate
+        +emissao() Date
         +validade() Date
         +titulo() String
         +conteudo() String
@@ -192,6 +195,7 @@ classDiagram
         +String codigoCupom
         +TipoDocumentoResgate tipoDocumento
         +Date dataValidadeDocumento
+        +String tituloDocumento
         +String conteudoDocumento
     }
     class ResgateVantagemService
@@ -293,11 +297,11 @@ flowchart LR
     Spring -->|HTTPS ou SMTP| Provedor
 ```
 
-A geração dos documentos ocorre dentro da aplicação Spring Boot e não exige um serviço externo adicional. Resend ou SMTP apenas entrega o conteúdo já gerado. Este recorte deverá ser incorporado ao único Diagrama de Implantação geral do grupo solicitado no Lab05S02.
+A geração dos documentos ocorre dentro da aplicação Spring Boot e não exige serviço externo adicional. Resend ou SMTP apenas entrega o conteúdo já gerado. Este recorte pode ser incorporado ao Diagrama de Implantação geral do grupo solicitado no Lab05S02.
 
 ## 12. Integração com a arquitetura existente
 
-| Camada | Arquivo ou componente | Mudança planejada |
+| Camada | Arquivo ou componente | Mudança implementada |
 | --- | --- | --- |
 | `model` | `CategoriaVantagem` | Novo enum das três categorias exigidas. |
 | `model` | [`Vantagem`](<../demo (2)/demo/src/main/java/moedaEstudantil/model/Vantagem.java>) | Campo `categoria`. |
@@ -313,44 +317,44 @@ A geração dos documentos ocorre dentro da aplicação Spring Boot e não exige
 | frontend empresa | `vantagens.html` e JavaScript relacionado | Adicionar seleção obrigatória da categoria. |
 | frontend aluno | `resgatar-vantagens.html` e JavaScript relacionado | Exibir o tipo, a validade e o conteúdo do documento. |
 
-O endpoint de resgate continuará sendo `POST /api/alunos/{alunoId}/resgates/{vantagemId}`. A escolha do documento é uma regra interna e não será enviada pelo aluno, impedindo que o cliente escolha um tipo incompatível com a vantagem.
+O endpoint de resgate permanece `POST /api/alunos/{alunoId}/resgates/{vantagemId}`. A escolha do documento é uma regra interna e não é enviada pelo aluno, impedindo que o cliente escolha um tipo incompatível com a vantagem.
 
-## 13. Planejamento de implementação
+## 13. Implementação realizada
 
 ### Etapa 1 - Modelo e compatibilidade
 
-1. Criar os enums de categoria e tipo de documento.
-2. Adicionar a categoria à vantagem, a unicidade do código e os campos de snapshot ao resgate.
-3. Atualizar DTOs, cadastro e edição de vantagens.
-4. Tratar vantagens antigas como `PRODUTO` durante a transição.
+1. Foram criados os enums de categoria e tipo de documento.
+2. A categoria, a unicidade do código e os campos de snapshot foram adicionados.
+3. DTOs, cadastro e edição de vantagens foram atualizados.
+4. Vantagens antigas são tratadas como `PRODUTO` durante a transição.
 
 ### Etapa 2 - Factory Method
 
-1. Criar `DocumentoResgate` e `ContextoDocumentoResgate`.
-2. Criar os três produtos concretos.
-3. Criar o emissor abstrato e os três emissores concretos.
-4. Criar o seletor baseado nos beans do Spring.
-5. Testar cada emissor isoladamente.
+1. `DocumentoResgate` e `ContextoDocumentoResgate` foram criados.
+2. Os três produtos concretos foram implementados.
+3. O emissor abstrato e os três emissores concretos foram implementados.
+4. O seletor usa os beans injetados pelo Spring.
+5. Cada emissor possui testes isolados.
 
 ### Etapa 3 - Fluxo de resgate e notificações
 
-1. Integrar o seletor ao `ResgateVantagemService`.
-2. Salvar o resgate preliminar para obter o ID e, na mesma transação, persistir código, tipo, validade e conteúdo.
-3. Passar o documento ao `NotificacaoService`.
-4. Manter a fila, as retentativas e os provedores de e-mail já existentes.
+1. O seletor foi integrado ao `ResgateVantagemService`.
+2. O resgate preliminar é salvo para obter o ID e, na mesma transação, recebe código, tipo, validade, título e conteúdo.
+3. O documento completo é passado ao `NotificacaoService`.
+4. A fila, as retentativas e os provedores de e-mail existentes foram preservados.
 
 ### Etapa 4 - Interface
 
-1. Adicionar categoria ao formulário da empresa.
-2. Exibir o documento concreto após o resgate do aluno.
-3. Mostrar documento e validade no extrato sem recalcular dados antigos.
+1. A categoria foi adicionada ao formulário da empresa.
+2. O documento concreto é exibido após o resgate do aluno.
+3. Documento e validade são exibidos no extrato a partir do snapshot.
 
 ### Etapa 5 - Validação
 
-1. Executar testes unitários dos emissores.
-2. Executar testes de integração do resgate e da persistência do snapshot.
-3. Verificar os três documentos na interface e nos e-mails.
-4. Atualizar os diagramas UML do grupo para refletir as classes efetivamente implementadas.
+1. Foram adicionados testes unitários dos emissores, resgate, notificações e contratos do frontend.
+2. A persistência do snapshot é verificada pelo fluxo de serviço e pelo contexto JPA da aplicação.
+3. A interface e os e-mails usam o mesmo documento emitido.
+4. Os diagramas deste documento refletem as classes implementadas.
 
 ## 14. Estratégia de testes
 
@@ -378,11 +382,11 @@ O endpoint de resgate continuará sendo `POST /api/alunos/{alunoId}/resgates/{va
 
 ## 16. Decisões de escopo
 
-- O documento será texto estruturado exibido na tela e enviado por e-mail; geração de PDF não é exigida pelo enunciado.
-- Não será criado um microserviço de documentos.
-- Não será criada uma tabela por tipo de documento.
+- O documento é texto estruturado exibido na tela e enviado por e-mail; geração de PDF não é exigida pelo enunciado.
+- Não foi criado microserviço de documentos.
+- Não foi criada tabela por tipo de documento.
 - A funcionalidade 2.4 não calcula benefícios e não controla transições do resgate; ela consome os resultados das funcionalidades 2.2 e 2.3.
-- A validade é recebida do ciclo de vida definido na funcionalidade 2.3; a 2.4 apenas a apresenta no documento.
+- A validade é de 30 dias a partir da emissão enquanto não existir um ciclo configurável na funcionalidade 2.3.
 
 ## 17. Referências
 

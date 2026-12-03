@@ -1,5 +1,8 @@
 package moedaEstudantil.dto;
 
+import moedaEstudantil.model.TipoDocumentoResgate;
+import java.util.Date;
+
 public record ResgateResultadoDTO(
         String codigoCupom,
         int saldoAtual,
@@ -7,5 +10,9 @@ public record ResgateResultadoDTO(
         int desconto,
         int custoFinal,
         String tipoPolitica,
-        String descricaoBeneficio
+        String descricaoBeneficio,
+        TipoDocumentoResgate tipoDocumento,
+        Date validade,
+        String tituloDocumento,
+        String conteudoDocumento
 ) {}

@@ -57,6 +57,7 @@ function renderizar() {
           <h3>${AppFormat.escapeHtml(v.nome)}</h3>
           <p>${AppFormat.escapeHtml(v.descricao)}</p>
           <span class="vant-custo">${v.custoMoedas} moedas</span>
+          <span class="vant-politica">Documento: ${AppFormat.escapeHtml(v.categoria || 'PRODUTO')}</span>
           <span class="vant-politica">${AppFormat.escapeHtml(resumoPolitica(v))}</span>
         </div>
         <div class="vant-acoes">
@@ -108,6 +109,7 @@ function abrirModal(vantagem, gatilho) {
   $('fNome').value = vantagem ? vantagem.nome : '';
   $('fDescricao').value = vantagem ? vantagem.descricao : '';
   $('fCusto').value = vantagem ? vantagem.custoMoedas : '';
+  $('fCategoria').value = vantagem ? (vantagem.categoria || 'PRODUTO') : '';
   $('fTipoPolitica').value = tipo;
 
   $('fDescontoFixo').value = tipo === 'FIXO' ? (vantagem?.valorDesconto ?? 0) : 0;
@@ -162,12 +164,14 @@ function validarFormulario() {
   const nome = $('fNome').value.trim();
   const descricao = $('fDescricao').value.trim();
   const custo = Number($('fCusto').value);
+  const categoria = $('fCategoria').value;
   const foto = $('fFoto').files[0];
   const params = extrairParametrosPolitica();
 
   if (!nome) return 'Informe o nome da vantagem.';
   if (!descricao) return 'Informe a descrição da vantagem.';
   if (!Number.isInteger(custo) || custo <= 0) return 'O custo deve ser um número inteiro maior que zero.';
+  if (!categoria) return 'Selecione a categoria do documento.';
 
   if (params.tipoPolitica === 'FIXO') {
     if (!Number.isInteger(params.valorDesconto) || params.valorDesconto < 0) {
@@ -213,6 +217,7 @@ async function salvar(evento) {
     nome: $('fNome').value.trim(),
     descricao: $('fDescricao').value.trim(),
     custoMoedas: Number($('fCusto').value),
+    categoria: $('fCategoria').value,
     foto: $('fFoto').files[0] || null,
     ...extrairParametrosPolitica()
   };

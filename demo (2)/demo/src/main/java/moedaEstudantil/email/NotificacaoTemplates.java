@@ -4,7 +4,10 @@ import moedaEstudantil.beneficio.ResultadoBeneficio;
 import moedaEstudantil.model.Aluno;
 import moedaEstudantil.model.Professor;
 import moedaEstudantil.model.Vantagem;
+import moedaEstudantil.service.documento.DocumentoResgate;
 import org.springframework.stereotype.Component;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Component
@@ -39,6 +42,29 @@ public class NotificacaoTemplates {
                                 + ".\n" + linhaCusto
                                 + "\nCódigo para conferência: " + codigo
                                 + "\nConfira este código com o cupom apresentado pelo aluno na troca presencial."));
+    }
+
+    public List<EmailMensagem> resgate(Aluno aluno, Vantagem vantagem, DocumentoResgate documento) {
+        return resgate(aluno, vantagem, documento, null);
+    }
+
+    public List<EmailMensagem> resgate(Aluno aluno, Vantagem vantagem, DocumentoResgate documento,
+                                       ResultadoBeneficio beneficio) {
+        var empresa = vantagem.getEmpresa();
+        String linhaCusto = formatarCusto(vantagem, beneficio);
+        String validade = DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.systemDefault())
+                .format(documento.validade().toInstant());
+        return List.of(
+                new EmailMensagem(aluno.getEmail(), documento.titulo(),
+                        "Olá, " + aluno.getNome() + "!\n\nSeu resgate de " + vantagem.getNome()
+                                + " foi confirmado na empresa " + empresa.getNome()
+                                + ".\n" + linhaCusto + "\nCódigo: " + documento.codigo()
+                                + "\nValidade: " + validade + "\n\n" + documento.conteudo()),
+                new EmailMensagem(empresa.getEmail(), "Novo resgate de vantagem - " + documento.titulo(),
+                        "Olá, " + empresa.getNome() + "!\n\nA vantagem " + vantagem.getNome()
+                                + " foi resgatada por " + aluno.getNome()
+                                + ".\n" + linhaCusto + "\nCódigo: " + documento.codigo()
+                                + "\nValidade: " + validade + "\n\n" + documento.conteudo()));
     }
 
     private String formatarCusto(Vantagem vantagem, ResultadoBeneficio beneficio) {

@@ -6,7 +6,19 @@ import moedaEstudantil.beneficio.AplicacaoBeneficio;
 @Entity
 @DiscriminatorValue("RESGATE")
 public class ResgateVantagem extends TransacaoGeral {
+    @Column(name = "codigo_cupom", unique = true)
     private String codigoCupom;
+
+    @Enumerated(EnumType.STRING)
+    private TipoDocumentoResgate tipoDocumento;
+
+    private java.util.Date dataValidadeDocumento;
+
+    @Lob
+    @Column(length = 10000)
+    private String conteudoDocumento;
+
+    private String tituloDocumento;
 
     @ManyToOne
     @JoinColumn(name = "aluno_id")
@@ -22,6 +34,14 @@ public class ResgateVantagem extends TransacaoGeral {
 
     public String getCodigoCupom() { return codigoCupom; }
     public void setCodigoCupom(String codigoCupom) { this.codigoCupom = codigoCupom; }
+    public TipoDocumentoResgate getTipoDocumento() { return tipoDocumento; }
+    public void setTipoDocumento(TipoDocumentoResgate tipoDocumento) { this.tipoDocumento = tipoDocumento; }
+    public java.util.Date getDataValidadeDocumento() { return dataValidadeDocumento; }
+    public void setDataValidadeDocumento(java.util.Date dataValidadeDocumento) { this.dataValidadeDocumento = dataValidadeDocumento; }
+    public String getConteudoDocumento() { return conteudoDocumento; }
+    public void setConteudoDocumento(String conteudoDocumento) { this.conteudoDocumento = conteudoDocumento; }
+    public String getTituloDocumento() { return tituloDocumento; }
+    public void setTituloDocumento(String tituloDocumento) { this.tituloDocumento = tituloDocumento; }
     public Aluno getAluno() { return aluno; }
     public void setAluno(Aluno aluno) { this.aluno = aluno; }
     public Vantagem getVantagem() { return vantagem; }

@@ -15,6 +15,12 @@ import moedaEstudantil.repository.AlunoRepository;
 import moedaEstudantil.repository.ContaRepository;
 import moedaEstudantil.repository.TransacaoRepository;
 import moedaEstudantil.repository.VantagemRepository;
+import moedaEstudantil.service.documento.ContextoDocumentoResgate;
+import moedaEstudantil.service.documento.DocumentoResgate;
+import moedaEstudantil.service.documento.EmissorComprovanteMensalidade;
+import moedaEstudantil.service.documento.EmissorCupomRestaurante;
+import moedaEstudantil.service.documento.EmissorVoucherProduto;
+import moedaEstudantil.service.documento.SeletorEmissorDocumento;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Date;
-import java.util.UUID;
+import java.util.List;
 
 @Service
 public class ResgateVantagemService {
@@ -33,24 +39,34 @@ public class ResgateVantagemService {
     private final TransacaoRepository transacaoRepository;
     private final NotificacaoService notificacaoService;
     private final CalculadoraBeneficio calculadoraBeneficio;
+    private final SeletorEmissorDocumento seletorEmissor;
 
     public ResgateVantagemService(AlunoRepository alunoRepository, ContaRepository contaRepository,
                                   VantagemRepository vantagemRepository, TransacaoRepository transacaoRepository,
                                   NotificacaoService notificacaoService) {
         this(alunoRepository, contaRepository, vantagemRepository, transacaoRepository,
-                notificacaoService, CalculadoraBeneficio.padrao());
+                notificacaoService, CalculadoraBeneficio.padrao(), seletorPadrao());
+    }
+
+    public ResgateVantagemService(AlunoRepository alunoRepository, ContaRepository contaRepository,
+                                  VantagemRepository vantagemRepository, TransacaoRepository transacaoRepository,
+                                  NotificacaoService notificacaoService, CalculadoraBeneficio calculadoraBeneficio) {
+        this(alunoRepository, contaRepository, vantagemRepository, transacaoRepository,
+                notificacaoService, calculadoraBeneficio, seletorPadrao());
     }
 
     @Autowired
     public ResgateVantagemService(AlunoRepository alunoRepository, ContaRepository contaRepository,
                                   VantagemRepository vantagemRepository, TransacaoRepository transacaoRepository,
-                                  NotificacaoService notificacaoService, CalculadoraBeneficio calculadoraBeneficio) {
+                                  NotificacaoService notificacaoService, CalculadoraBeneficio calculadoraBeneficio,
+                                  SeletorEmissorDocumento seletorEmissor) {
         this.alunoRepository = alunoRepository;
         this.contaRepository = contaRepository;
         this.vantagemRepository = vantagemRepository;
         this.transacaoRepository = transacaoRepository;
         this.notificacaoService = notificacaoService;
         this.calculadoraBeneficio = calculadoraBeneficio;
+        this.seletorEmissor = seletorEmissor;
     }
 
     @Transactional(readOnly = true)
@@ -103,28 +119,42 @@ public class ResgateVantagemService {
         aplicacao.aplicar();
         contaRepository.save(conta);
 
-        String codigo = "CUPOM-" + UUID.randomUUID().toString().replace("-", "")
-                .substring(0, 8).toUpperCase();
         ResgateVantagem resgate = new ResgateVantagem();
         resgate.setConta(conta);
         resgate.setAluno(aluno);
         resgate.setVantagem(vantagem);
         resgate.setQuantidade(resultado.custoFinal());
-        resgate.setCodigoCupom(codigo);
         resgate.setAplicacaoBeneficio(aplicacao);
         resgate.setTipoMovimentacao(TipoTransacao.SAIDA);
-        resgate.setDataHora(new Date());
+        Date emissao = new Date();
+        resgate.setDataHora(emissao);
+        resgate = transacaoRepository.save(resgate);
+
+        Date validade = new Date(emissao.getTime() + 30L * 24 * 60 * 60 * 1000);
+        ContextoDocumentoResgate contextoDocumento = new ContextoDocumentoResgate(
+                resgate.getId(), emissao, validade, aluno.getNome(), vantagem.getNome(),
+                vantagem.getEmpresa().getNome(), resultado.descricaoAplicada());
+        DocumentoResgate documento = seletorEmissor.selecionar(vantagem.getCategoria()).emitir(contextoDocumento);
+        resgate.setCodigoCupom(documento.codigo());
+        resgate.setTipoDocumento(documento.tipo());
+        resgate.setDataValidadeDocumento(documento.validade());
+        resgate.setTituloDocumento(documento.titulo());
+        resgate.setConteudoDocumento(documento.conteudo());
         transacaoRepository.save(resgate);
 
-        notificacaoService.notificarResgate(aluno, vantagem, codigo, resultado);
+        notificacaoService.notificarResgate(aluno, vantagem, documento, resultado);
         return new ResgateResultadoDTO(
-                codigo,
+                documento.codigo(),
                 MovimentacaoSaldo.saldo(conta),
                 resultado.custoOriginal(),
                 resultado.desconto(),
                 resultado.custoFinal(),
                 resultado.tipoPolitica().name(),
-                resultado.descricaoAplicada()
+                resultado.descricaoAplicada(),
+                documento.tipo(),
+                documento.validade(),
+                documento.titulo(),
+                documento.conteudo()
         );
     }
 
@@ -144,8 +174,16 @@ public class ResgateVantagemService {
                 resultado.tipoPolitica().name(),
                 resultado.descricaoAplicada(),
                 v.getEmpresa().getId(),
-                v.getEmpresa().getNome()
+                v.getEmpresa().getNome(),
+                v.getCategoria()
         );
+    }
+
+    private static SeletorEmissorDocumento seletorPadrao() {
+        return new SeletorEmissorDocumento(List.of(
+                new EmissorCupomRestaurante(),
+                new EmissorComprovanteMensalidade(),
+                new EmissorVoucherProduto()));
     }
 
     private int pontuacaoDoAluno(Long alunoId) {

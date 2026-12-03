@@ -22,10 +22,25 @@ let catalogo;
 let vantagemPendente;
 const $r = id => document.getElementById(id);
 
-function escaparR(texto) {
-  const el = document.createElement('div');
-  el.textContent = texto ?? '';
-  return el.innerHTML;
+function escaparHtmlR(texto) {
+  return String(texto ?? '').replace(/[&<>"']/g, caractere => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[caractere]);
+}
+
+const escaparR = escaparHtmlR;
+
+function documentoHtml(resultado) {
+  const validade = resultado.validade ? new Date(resultado.validade).toLocaleDateString('pt-BR') : 'Não informada';
+  const conteudo = escaparHtmlR(resultado.conteudoDocumento).replace(/\r?\n/g, '<br>');
+  const detalheSnapshot = Number(resultado.desconto) > 0
+    ? `<p style="margin-top:.5rem;font-size:.86rem;color:var(--primary-deep);"><strong>Benefício aplicado:</strong> ${escaparHtmlR(resultado.descricaoBeneficio)} — custo final de <strong>${escaparHtmlR(resultado.custoFinal)} moedas</strong>.</p>`
+    : '';
+  return `${detalheSnapshot}<strong>${escaparHtmlR(resultado.tituloDocumento)}</strong>
+    <span class="coupon-code">${escaparHtmlR(resultado.codigoCupom)}</span>
+    <p><b>Tipo:</b> ${escaparHtmlR(resultado.tipoDocumento)}</p>
+    <p><b>Validade:</b> ${escaparHtmlR(validade)}</p>
+    <p>${conteudo}</p>`;
 }
 
 async function fecharModalR() {
@@ -108,10 +123,7 @@ function confirmar(vantagem, gatilho) {
 
 function sucesso(resultado) {
   $r('modalTitulo').textContent = 'Resgate confirmado';
-  const detalheSnapshot = Number(resultado.desconto) > 0
-    ? `<p style="margin-top:.5rem;font-size:.86rem;color:var(--primary-deep);"><strong>Benefício aplicado:</strong> ${escaparR(resultado.descricaoBeneficio)} — custo final de <strong>${resultado.custoFinal} moedas</strong>.</p>`
-    : '';
-  $r('modalCorpo').innerHTML = `Seu cupom foi gerado. Guarde este código para apresentar à empresa parceira.${detalheSnapshot}<span class="coupon-code">${escaparR(resultado.codigoCupom)}</span>`;
+  $r('modalCorpo').innerHTML = documentoHtml(resultado);
   $r('modalCancelar').hidden = true;
   $r('modalConfirmar').hidden = false;
   $r('modalConfirmar').textContent = 'Concluir';
@@ -163,4 +175,4 @@ function inicializarCatalogo() {
 }
 
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', inicializarCatalogo);
-if (typeof module !== 'undefined' && module.exports) module.exports = { filtrarVantagens, catalogViewModel };
+if (typeof module !== 'undefined' && module.exports) module.exports = { filtrarVantagens, catalogViewModel, documentoHtml };

@@ -35,11 +35,15 @@ function renderizar(extrato) {
 
   corpo.innerHTML = extrato.transacoes.map(t => {
     const entrada = t.movimentacao === 'ENTRADA';
+    const documento = t.conteudoDocumento
+      ? `<details><summary>${AppFormat.escapeHtml(t.tituloDocumento || 'Documento do resgate')}</summary><p>${AppFormat.escapeHtml(t.conteudoDocumento)}</p><small>Validade: ${AppFormat.date(t.validadeDocumento) || '—'}</small></details>`
+      : '';
     return `
       <li class="extrato-item">
         <div class="extrato-info">
           <span class="extrato-desc">${AppFormat.escapeHtml(t.descricao)}</span>
           <span class="extrato-meta">${AppFormat.date(t.dataHora) || '—'} · ${AppFormat.escapeHtml(CATEGORIA_ROTULO[t.categoria] || t.categoria)}</span>
+          ${documento}
         </div>
         <span class="extrato-valor ${entrada ? 'entrada' : 'saida'}">${entrada ? '+' : '−'}${t.quantidade}</span>
       </li>`;

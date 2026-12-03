@@ -8,6 +8,7 @@ import moedaEstudantil.model.EmailPendente;
 import moedaEstudantil.model.Professor;
 import moedaEstudantil.model.Vantagem;
 import moedaEstudantil.repository.EmailPendenteRepository;
+import moedaEstudantil.service.documento.DocumentoResgate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -28,8 +29,14 @@ public class NotificacaoService {
     }
 
     @Transactional
-    public void notificarResgate(Aluno aluno, Vantagem vantagem, String codigo) {
-        agendar(templates.resgate(aluno, vantagem, codigo));
+    public void notificarResgate(Aluno aluno, Vantagem vantagem, DocumentoResgate documento) {
+        agendar(templates.resgate(aluno, vantagem, documento));
+    }
+
+    @Transactional
+    public void notificarResgate(Aluno aluno, Vantagem vantagem, DocumentoResgate documento,
+                                 ResultadoBeneficio beneficio) {
+        agendar(templates.resgate(aluno, vantagem, documento, beneficio));
     }
 
     @Transactional

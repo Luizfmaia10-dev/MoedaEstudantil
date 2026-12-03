@@ -13,6 +13,7 @@ import moedaEstudantil.repository.AlunoRepository;
 import moedaEstudantil.repository.ContaRepository;
 import moedaEstudantil.repository.TransacaoRepository;
 import moedaEstudantil.repository.VantagemRepository;
+import moedaEstudantil.service.documento.DocumentoResgate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -73,6 +74,11 @@ class ResgateVantagemServiceTest {
         when(vantagemRepository.findAtivas()).thenReturn(List.of(vantagem));
         when(transacaoRepository.countResgatesByAlunoId(4L)).thenReturn(0L);
         when(transacaoRepository.somarMoedasRecebidasPorAlunoId(4L)).thenReturn(0L);
+        when(transacaoRepository.save(any(ResgateVantagem.class))).thenAnswer(invocation -> {
+            ResgateVantagem resgate = invocation.getArgument(0);
+            resgate.setId(99L);
+            return resgate;
+        });
     }
 
     @Test
@@ -83,12 +89,16 @@ class ResgateVantagemServiceTest {
         assertEquals(30, resultado.saldoAtual());
         assertEquals(40, resultado.custoFinal());
         assertEquals(0, resultado.desconto());
-        assertTrue(resultado.codigoCupom().matches("CUPOM-[A-F0-9]{8}"));
+        assertTrue(resultado.codigoCupom().matches("DOC-[A-F0-9]{8}"));
         ArgumentCaptor<ResgateVantagem> captor = ArgumentCaptor.forClass(ResgateVantagem.class);
-        verify(transacaoRepository).save(captor.capture());
-        assertEquals(resultado.codigoCupom(), captor.getValue().getCodigoCupom());
-        assertEquals(StatusAplicacaoBeneficio.APLICADA, captor.getValue().getAplicacaoBeneficio().getStatus());
-        verify(notificacaoService).notificarResgate(eq(aluno), eq(vantagem), eq(resultado.codigoCupom()), any(ResultadoBeneficio.class));
+        verify(transacaoRepository, times(2)).save(captor.capture());
+        ResgateVantagem salvo = captor.getAllValues().get(1);
+        assertEquals(resultado.codigoCupom(), salvo.getCodigoCupom());
+        assertEquals(resultado.tipoDocumento(), salvo.getTipoDocumento());
+        assertEquals(resultado.conteudoDocumento(), salvo.getConteudoDocumento());
+        assertEquals(StatusAplicacaoBeneficio.APLICADA, salvo.getAplicacaoBeneficio().getStatus());
+        verify(notificacaoService).notificarResgate(eq(aluno), eq(vantagem), any(DocumentoResgate.class),
+                any(ResultadoBeneficio.class));
     }
 
     @Test
@@ -132,8 +142,8 @@ class ResgateVantagemServiceTest {
         service.resgatar(4L, 1L);
 
         ArgumentCaptor<ResgateVantagem> captor = ArgumentCaptor.forClass(ResgateVantagem.class);
-        verify(transacaoRepository).save(captor.capture());
-        ResgateVantagem resgateSalvo = captor.getValue();
+        verify(transacaoRepository, times(2)).save(captor.capture());
+        ResgateVantagem resgateSalvo = captor.getAllValues().get(1);
 
         // Empresa altera a politica e o preco da vantagem posteriormente
         vantagem.setCustoMoedas(200);
@@ -147,6 +157,8 @@ class ResgateVantagemServiceTest {
         assertEquals(10, resgateSalvo.getAplicacaoBeneficio().getDesconto());
         assertEquals(40, resgateSalvo.getAplicacaoBeneficio().getCustoFinal());
         assertTrue(resgateSalvo.getAplicacaoBeneficio().getDescricaoAplicada().contains("20%"));
+        assertNotNull(resgateSalvo.getTipoDocumento());
+        assertNotNull(resgateSalvo.getConteudoDocumento());
 
         // Extrato tambem usa exclusivamente o snapshot gravado no resgate
         when(transacaoRepository.findByContaIdOrderByDataHoraDescIdDesc(4L)).thenReturn(List.of(resgateSalvo));

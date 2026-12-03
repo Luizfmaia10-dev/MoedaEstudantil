@@ -18,6 +18,9 @@ public class Vantagem {
     private String fotoUrl;
     private Integer custoMoedas;
 
+    @Enumerated(EnumType.STRING)
+    private CategoriaVantagem categoria = CategoriaVantagem.PRODUTO;
+
     // Exclusao logica: preserva o historico de resgates que referenciam a vantagem
     private Boolean ativa = true;
 
@@ -44,6 +47,8 @@ public class Vantagem {
     public void setFotoUrl(String fotoUrl) { this.fotoUrl = fotoUrl; }
     public Integer getCustoMoedas() { return custoMoedas; }
     public void setCustoMoedas(Integer custoMoedas) { this.custoMoedas = custoMoedas; }
+    public CategoriaVantagem getCategoria() { return categoria == null ? CategoriaVantagem.PRODUTO : categoria; }
+    public void setCategoria(CategoriaVantagem categoria) { this.categoria = categoria; }
     public Boolean getAtiva() { return ativa == null || ativa; }
     public void setAtiva(Boolean ativa) { this.ativa = ativa; }
     public TipoPoliticaBeneficio getTipoPolitica() {

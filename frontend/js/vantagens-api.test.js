@@ -15,12 +15,12 @@ test('contrato multipart da vantagem envia foto somente quando informada', async
   require('./vantagens-api.js');
 
   await global.window.vantagemService.atualizar(5, 7, {
-    nome: 'Combo', descricao: 'Lanche', custoMoedas: 20, foto: null
+    nome: 'Combo', descricao: 'Lanche', custoMoedas: 20, categoria: 'RESTAURANTE', foto: null
   });
 
   assert.equal(chamadas[0].url, 'http://localhost:8080/api/empresas/5/vantagens/7');
   assert.deepEqual(chamadas[0].options.body.valores, [
-    ['nome', 'Combo'], ['descricao', 'Lanche'], ['custoMoedas', 20]
+    ['nome', 'Combo'], ['descricao', 'Lanche'], ['custoMoedas', 20], ['categoria', 'RESTAURANTE']
   ]);
 });
 

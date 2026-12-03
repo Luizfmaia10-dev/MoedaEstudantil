@@ -26,14 +26,14 @@
     .vant-acoes button { flex: 1; padding: .4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-yellow); background: #fff; cursor: pointer; }
     .vant-acoes .remover { color: var(--color-danger); border-color: #fecaca; }
     .vant-msg { text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); }
-    #vantErro { color: var(--color-danger); background: var(--color-danger-bg); border-radius: var(--radius-md); }
+    #vantErro { color: #9f1d1d; background: var(--color-danger-bg); border-radius: var(--radius-md); }
     .modal-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
     .modal-fundo.aberto { display: flex; }
     .modal { background: #fff; border-radius: var(--radius-lg); width: 100%; max-width: 480px; padding: 1.5rem; max-height: 95vh; overflow: auto; }
     .modal h2 { margin-bottom: 1rem; font-size: 1.1rem; color: var(--primary-deep); }
     .campo { margin-bottom: .9rem; }
     .campo label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: .25rem; }
-    .campo input[type=text], .campo input[type=number], .campo textarea, .campo select { width: 100%; padding: .5rem .6rem; border: 1px solid var(--border-yellow); border-radius: var(--radius-sm); font: inherit; background: #fff; }
+    .campo input[type=text], .campo input[type=number], .campo textarea, .campo select { width: 100%; min-height: 2.75rem; padding: .5rem .6rem; border: 1px solid var(--border-yellow); border-radius: var(--radius-sm); font: inherit; background: #fff; }
     .campo textarea { min-height: 80px; resize: vertical; }
     .campo-ajuda { display: block; font-size: .75rem; color: var(--text-muted); margin-top: .25rem; }
     .politica-params { background: var(--primary-bg); border: 1px solid var(--border-yellow); border-radius: var(--radius-md); padding: .75rem .9rem; margin-bottom: .9rem; }
@@ -44,9 +44,11 @@
     .modal-acoes button { padding: .55rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-yellow); background: #fff; cursor: pointer; }
     .modal-acoes .salvar { background: var(--primary-yellow); border-color: var(--primary-yellow); color: #163300; font-weight: 700; }
     .modal-acoes button:disabled { opacity: .6; cursor: wait; }
+    .vantagens-page .back-button, .vantagens-page .back-button:hover { box-shadow: none; }
+    .vantagens-page button, .vantagens-page .back-button { min-height: 2.75rem; }
   </style>
 </head>
-<body>
+<body class="vantagens-page">
   <header class="navbar">
     <div class="nav-container">
       <a href="painel.html" class="brand-wrapper" title="Voltar ao meu painel">
@@ -91,6 +93,16 @@
       <div class="campo">
         <label for="fCusto">Custo base (moedas)</label>
         <input type="number" id="fCusto" min="1" step="1">
+      </div>
+
+      <div class="campo">
+        <label for="fCategoria">Categoria do documento</label>
+        <select id="fCategoria" required>
+          <option value="">Selecione</option>
+          <option value="RESTAURANTE">Restaurante</option>
+          <option value="MENSALIDADE">Mensalidade</option>
+          <option value="PRODUTO">Produto</option>
+        </select>
       </div>
 
       <div class="campo">

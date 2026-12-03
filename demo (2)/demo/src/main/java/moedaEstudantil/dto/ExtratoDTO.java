@@ -32,6 +32,10 @@ public class ExtratoDTO {
         private String movimentacao; // ENTRADA ou SAIDA
         private String categoria;    // ENVIO, RESGATE ou TRANSFERENCIA
         private String descricao;
+        private String tipoDocumento;
+        private String tituloDocumento;
+        private String conteudoDocumento;
+        private Date validadeDocumento;
 
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -50,5 +54,13 @@ public class ExtratoDTO {
 
         public String getDescricao() { return descricao; }
         public void setDescricao(String descricao) { this.descricao = descricao; }
+        public String getTipoDocumento() { return tipoDocumento; }
+        public void setTipoDocumento(String tipoDocumento) { this.tipoDocumento = tipoDocumento; }
+        public String getTituloDocumento() { return tituloDocumento; }
+        public void setTituloDocumento(String tituloDocumento) { this.tituloDocumento = tituloDocumento; }
+        public String getConteudoDocumento() { return conteudoDocumento; }
+        public void setConteudoDocumento(String conteudoDocumento) { this.conteudoDocumento = conteudoDocumento; }
+        public Date getValidadeDocumento() { return validadeDocumento; }
+        public void setValidadeDocumento(Date validadeDocumento) { this.validadeDocumento = validadeDocumento; }
     }
 }

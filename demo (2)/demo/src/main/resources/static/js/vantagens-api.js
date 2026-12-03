@@ -19,11 +19,12 @@ class VantagemService {
     }
   }
 
-  _formData({ nome, descricao, custoMoedas, foto, tipoPolitica, valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima }) {
+  _formData({ nome, descricao, custoMoedas, categoria, foto, tipoPolitica, valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima }) {
     const fd = new FormData();
     fd.append('nome', nome);
     fd.append('descricao', descricao);
     fd.append('custoMoedas', custoMoedas);
+    fd.append('categoria', categoria);
     if (tipoPolitica) fd.append('tipoPolitica', tipoPolitica);
     if (valorDesconto !== null && valorDesconto !== undefined && valorDesconto !== '') {
       fd.append('valorDesconto', valorDesconto);

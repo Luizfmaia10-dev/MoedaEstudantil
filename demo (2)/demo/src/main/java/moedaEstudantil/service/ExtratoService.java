@@ -84,6 +84,10 @@ public class ExtratoService {
                 detalheBeneficio = " — " + r.getAplicacaoBeneficio().getDescricaoAplicada();
             }
             dto.setDescricao("Resgatou " + vantagem + cupom + detalheBeneficio);
+            dto.setTipoDocumento(r.getTipoDocumento() == null ? null : r.getTipoDocumento().name());
+            dto.setTituloDocumento(r.getTituloDocumento());
+            dto.setConteudoDocumento(r.getConteudoDocumento());
+            dto.setValidadeDocumento(r.getDataValidadeDocumento());
         } else if (t instanceof TransferenciaEntreAlunos tr) {
             dto.setCategoria(CATEGORIA_TRANSFERENCIA);
             SolicitacaoTransferencia s = tr.getSolicitacao();

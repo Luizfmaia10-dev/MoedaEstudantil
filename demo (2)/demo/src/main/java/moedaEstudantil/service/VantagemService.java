@@ -4,6 +4,7 @@ import moedaEstudantil.beneficio.CalculadoraBeneficio;
 import moedaEstudantil.beneficio.ParametrosPoliticaBeneficio;
 import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.dto.VantagemDTO;
+import moedaEstudantil.model.CategoriaVantagem;
 import moedaEstudantil.model.EmpresaParceira;
 import moedaEstudantil.model.Vantagem;
 import moedaEstudantil.repository.EmpresaParceiraRepository;
@@ -55,15 +56,30 @@ public class VantagemService {
 
     @Transactional
     public VantagemDTO criar(Long empresaId, String nome, String descricao, Integer custo, MultipartFile foto) {
-        return criar(empresaId, nome, descricao, custo, foto,
+        return criar(empresaId, nome, descricao, custo, CategoriaVantagem.PRODUTO, foto,
+                TipoPoliticaBeneficio.FIXO, new ParametrosPoliticaBeneficio());
+    }
+
+    @Transactional
+    public VantagemDTO criar(Long empresaId, String nome, String descricao, Integer custo,
+                             CategoriaVantagem categoria, MultipartFile foto) {
+        return criar(empresaId, nome, descricao, custo, categoria, foto,
                 TipoPoliticaBeneficio.FIXO, new ParametrosPoliticaBeneficio());
     }
 
     @Transactional
     public VantagemDTO criar(Long empresaId, String nome, String descricao, Integer custo, MultipartFile foto,
                              TipoPoliticaBeneficio tipoPolitica, ParametrosPoliticaBeneficio parametros) {
+        return criar(empresaId, nome, descricao, custo, CategoriaVantagem.PRODUTO, foto,
+                tipoPolitica, parametros);
+    }
+
+    @Transactional
+    public VantagemDTO criar(Long empresaId, String nome, String descricao, Integer custo,
+                             CategoriaVantagem categoria, MultipartFile foto,
+                             TipoPoliticaBeneficio tipoPolitica, ParametrosPoliticaBeneficio parametros) {
         EmpresaParceira empresa = buscarEmpresa(empresaId);
-        validar(nome, descricao, custo);
+        validar(nome, descricao, custo, categoria);
         if (foto == null || foto.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A foto do produto e obrigatoria.");
         }
@@ -76,6 +92,7 @@ public class VantagemService {
         v.setNome(nome.trim());
         v.setDescricao(descricao.trim());
         v.setCustoMoedas(custo);
+        v.setCategoria(categoria);
         v.setAtiva(true);
         v.setTipoPolitica(tipo);
         v.setParametrosPolitica(params);
@@ -86,7 +103,15 @@ public class VantagemService {
     @Transactional
     public VantagemDTO atualizar(Long empresaId, Long id, String nome, String descricao, Integer custo, MultipartFile foto) {
         Vantagem existente = buscarDaEmpresa(empresaId, id);
-        return atualizar(empresaId, id, nome, descricao, custo, foto,
+        return atualizar(empresaId, id, nome, descricao, custo, existente.getCategoria(), foto,
+                existente.getTipoPolitica(), existente.getParametrosPolitica());
+    }
+
+    @Transactional
+    public VantagemDTO atualizar(Long empresaId, Long id, String nome, String descricao, Integer custo,
+                                 CategoriaVantagem categoria, MultipartFile foto) {
+        Vantagem existente = buscarDaEmpresa(empresaId, id);
+        return atualizar(empresaId, id, nome, descricao, custo, categoria, foto,
                 existente.getTipoPolitica(), existente.getParametrosPolitica());
     }
 
@@ -94,7 +119,16 @@ public class VantagemService {
     public VantagemDTO atualizar(Long empresaId, Long id, String nome, String descricao, Integer custo, MultipartFile foto,
                                  TipoPoliticaBeneficio tipoPolitica, ParametrosPoliticaBeneficio parametros) {
         Vantagem v = buscarDaEmpresa(empresaId, id);
-        validar(nome, descricao, custo);
+        return atualizar(empresaId, id, nome, descricao, custo, v.getCategoria(), foto,
+                tipoPolitica, parametros);
+    }
+
+    @Transactional
+    public VantagemDTO atualizar(Long empresaId, Long id, String nome, String descricao, Integer custo,
+                                 CategoriaVantagem categoria, MultipartFile foto,
+                                 TipoPoliticaBeneficio tipoPolitica, ParametrosPoliticaBeneficio parametros) {
+        Vantagem v = buscarDaEmpresa(empresaId, id);
+        validar(nome, descricao, custo, categoria);
         TipoPoliticaBeneficio tipo = tipoPolitica == null ? v.getTipoPolitica() : tipoPolitica;
         ParametrosPoliticaBeneficio params = parametros == null ? new ParametrosPoliticaBeneficio() : parametros;
         calculadoraBeneficio.validar(tipo, params, custo);
@@ -102,6 +136,7 @@ public class VantagemService {
         v.setNome(nome.trim());
         v.setDescricao(descricao.trim());
         v.setCustoMoedas(custo);
+        v.setCategoria(categoria);
         v.setTipoPolitica(tipo);
         v.setParametrosPolitica(params);
         if (foto != null && !foto.isEmpty()) {
@@ -132,7 +167,7 @@ public class VantagemService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vantagem nao encontrada."));
     }
 
-    private void validar(String nome, String descricao, Integer custo) {
+    private void validar(String nome, String descricao, Integer custo, CategoriaVantagem categoria) {
         if (nome == null || nome.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O nome da vantagem e obrigatorio.");
         }
@@ -141,6 +176,9 @@ public class VantagemService {
         }
         if (custo == null || custo <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O custo em moedas deve ser maior que zero.");
+        }
+        if (categoria == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A categoria da vantagem e obrigatoria.");
         }
     }
 
@@ -152,6 +190,7 @@ public class VantagemService {
         dto.setFotoUrl(v.getFotoUrl());
         dto.setCustoMoedas(v.getCustoMoedas());
         dto.setAtiva(v.getAtiva());
+        dto.setCategoria(v.getCategoria());
         dto.setTipoPolitica(v.getTipoPolitica().name());
         ParametrosPoliticaBeneficio params = v.getParametrosPolitica();
         dto.setValorDesconto(params.getValorDesconto());

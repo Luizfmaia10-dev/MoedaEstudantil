@@ -3,6 +3,7 @@ package moedaEstudantil.controller;
 import moedaEstudantil.beneficio.ParametrosPoliticaBeneficio;
 import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.dto.VantagemDTO;
+import moedaEstudantil.model.CategoriaVantagem;
 import moedaEstudantil.service.VantagemService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -38,6 +39,7 @@ public class VantagemController {
                                              @RequestParam(name = "nome") String nome,
                                              @RequestParam(name = "descricao") String descricao,
                                              @RequestParam(name = "custoMoedas") Integer custoMoedas,
+                                             @RequestParam(name = "categoria") CategoriaVantagem categoria,
                                              @RequestParam(name = "foto", required = false) MultipartFile foto,
                                              @RequestParam(name = "tipoPolitica", required = false) TipoPoliticaBeneficio tipoPolitica,
                                              @RequestParam(name = "valorDesconto", required = false) Integer valorDesconto,
@@ -46,7 +48,8 @@ public class VantagemController {
                                              @RequestParam(name = "pontuacaoMinima", required = false) Integer pontuacaoMinima) {
         ParametrosPoliticaBeneficio params = new ParametrosPoliticaBeneficio(
                 valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima);
-        VantagemDTO criada = vantagemService.criar(empresaId, nome, descricao, custoMoedas, foto, tipoPolitica, params);
+        VantagemDTO criada = vantagemService.criar(empresaId, nome, descricao, custoMoedas, categoria,
+                foto, tipoPolitica, params);
         return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
 
@@ -56,6 +59,7 @@ public class VantagemController {
                                  @RequestParam(name = "nome") String nome,
                                  @RequestParam(name = "descricao") String descricao,
                                  @RequestParam(name = "custoMoedas") Integer custoMoedas,
+                                 @RequestParam(name = "categoria") CategoriaVantagem categoria,
                                  @RequestParam(name = "foto", required = false) MultipartFile foto,
                                  @RequestParam(name = "tipoPolitica", required = false) TipoPoliticaBeneficio tipoPolitica,
                                  @RequestParam(name = "valorDesconto", required = false) Integer valorDesconto,
@@ -64,7 +68,8 @@ public class VantagemController {
                                  @RequestParam(name = "pontuacaoMinima", required = false) Integer pontuacaoMinima) {
         ParametrosPoliticaBeneficio params = new ParametrosPoliticaBeneficio(
                 valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima);
-        return vantagemService.atualizar(empresaId, id, nome, descricao, custoMoedas, foto, tipoPolitica, params);
+        return vantagemService.atualizar(empresaId, id, nome, descricao, custoMoedas, categoria,
+                foto, tipoPolitica, params);
     }
 
     @DeleteMapping("/{id}")

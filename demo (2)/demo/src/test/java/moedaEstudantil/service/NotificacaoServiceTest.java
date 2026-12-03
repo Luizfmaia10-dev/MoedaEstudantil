@@ -5,6 +5,7 @@ import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.email.NotificacaoTemplates;
 import moedaEstudantil.model.*;
 import moedaEstudantil.repository.EmailPendenteRepository;
+import moedaEstudantil.service.documento.VoucherProduto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -59,12 +60,17 @@ class NotificacaoServiceTest {
         vantagem.setNome("Combo Lanche");
         vantagem.setCustoMoedas(40);
         vantagem.setEmpresa(empresa);
-        service.notificarResgate(aluno, vantagem, "CUPOM-ABC12345");
+        var agora = new java.util.Date();
+        var documento = new VoucherProduto("DOC-ABC12345", 9L, agora,
+                new java.util.Date(agora.getTime() + 86_400_000L), "Voucher de produto",
+                "Produto: Combo Lanche\nInstrucoes de retirada: apresente o voucher.");
+        service.notificarResgate(aluno, vantagem, documento);
         var mensagens = mensagens();
         assertEquals(List.of("aluno@teste.com", "empresa@teste.com"),
                 mensagens.stream().map(e -> e.mensagem().destinatario()).toList());
-        assertTrue(mensagens.stream().allMatch(e -> e.mensagem().texto().contains("CUPOM-ABC12345")
+        assertTrue(mensagens.stream().allMatch(e -> e.mensagem().texto().contains("DOC-ABC12345")
                 && e.mensagem().texto().contains("Combo Lanche")));
+        assertTrue(mensagens.stream().allMatch(e -> e.mensagem().texto().contains("Instrucoes de retirada")));
         assertNotEquals(mensagens.get(0).getId(), mensagens.get(1).getId());
     }
 
@@ -79,8 +85,12 @@ class NotificacaoServiceTest {
         vantagem.setEmpresa(empresa);
         var resultado = new ResultadoBeneficio(50, 40, 10, TipoPoliticaBeneficio.PERCENTUAL,
                 "Desconto percentual de 20% (-10 moedas)");
+        var agora = new java.util.Date();
+        var documento = new VoucherProduto("DOC-DESC2026", 10L, agora,
+                new java.util.Date(agora.getTime() + 86_400_000L), "Voucher de produto",
+                "Produto: Cafe Especial\nInstrucoes de retirada: apresente o voucher.");
 
-        service.notificarResgate(aluno, vantagem, "CUPOM-DESC2026", resultado);
+        service.notificarResgate(aluno, vantagem, documento, resultado);
         var mensagens = mensagens();
 
         assertTrue(mensagens.stream().allMatch(e -> e.mensagem().texto().contains("40 moedas")

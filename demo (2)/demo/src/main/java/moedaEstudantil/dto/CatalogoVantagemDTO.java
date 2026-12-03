@@ -1,5 +1,6 @@
 package moedaEstudantil.dto;
 
+import moedaEstudantil.model.CategoriaVantagem;
 import java.util.List;
 
 public record CatalogoVantagemDTO(Long alunoId, String alunoNome, int saldo, List<Item> vantagens) {
@@ -14,6 +15,7 @@ public record CatalogoVantagemDTO(Long alunoId, String alunoNome, int saldo, Lis
             String tipoPolitica,
             String descricaoBeneficio,
             Long empresaId,
-            String empresaNome
+            String empresaNome,
+            CategoriaVantagem categoria
     ) {}
 }

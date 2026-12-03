@@ -1,5 +1,7 @@
 package moedaEstudantil.dto;
 
+import moedaEstudantil.model.CategoriaVantagem;
+
 public class VantagemDTO {
     private Long id;
     private String nome;
@@ -14,6 +16,7 @@ public class VantagemDTO {
     private Integer pontuacaoMinima;
     private Long empresaId;
     private String empresaNome;
+    private CategoriaVantagem categoria;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -53,4 +56,7 @@ public class VantagemDTO {
 
     public String getEmpresaNome() { return empresaNome; }
     public void setEmpresaNome(String empresaNome) { this.empresaNome = empresaNome; }
+
+    public CategoriaVantagem getCategoria() { return categoria; }
+    public void setCategoria(CategoriaVantagem categoria) { this.categoria = categoria; }
 }

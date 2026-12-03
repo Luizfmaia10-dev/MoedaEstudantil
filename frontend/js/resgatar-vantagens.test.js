@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { filtrarVantagens, catalogViewModel } = require('./resgatar-vantagens.js');
+const { filtrarVantagens, catalogViewModel, documentoHtml } = require('./resgatar-vantagens.js');
 
 test('busca por nome, descrição ou empresa sem diferenciar acentos', () => {
   const itens = [{ nome: 'Café grátis', descricao: 'Bebida', empresaNome: 'Cantina' }];
@@ -27,4 +27,20 @@ test('vantagem acessível informa que pode ser resgatada', () => {
     buttonLabel: 'Resgatar',
     availability: 'Disponível para resgate'
   });
+});
+
+test('documento emitido exibe tipo, validade e snapshot sem injetar HTML', () => {
+  const html = documentoHtml({
+    codigoCupom: 'DOC-ABC12345',
+    tituloDocumento: 'Voucher de produto',
+    tipoDocumento: 'VOUCHER_PRODUTO',
+    validade: '2027-01-02T12:00:00Z',
+    conteudoDocumento: 'Produto: Livro\n<script>alert(1)</script>'
+  });
+
+  assert.match(html, /Voucher de produto/);
+  assert.match(html, /VOUCHER_PRODUTO/);
+  assert.match(html, /DOC-ABC12345/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
 });

@@ -3,6 +3,7 @@ package moedaEstudantil.service;
 import moedaEstudantil.beneficio.ParametrosPoliticaBeneficio;
 import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.model.EmpresaParceira;
+import moedaEstudantil.model.CategoriaVantagem;
 import moedaEstudantil.model.Vantagem;
 import moedaEstudantil.repository.EmpresaParceiraRepository;
 import moedaEstudantil.repository.VantagemRepository;
@@ -49,6 +50,7 @@ class VantagemServiceTest {
         v.setNome("A");
         v.setDescricao("B");
         v.setCustoMoedas(10);
+        v.setCategoria(CategoriaVantagem.PRODUTO);
         v.setEmpresa(dona);
         v.setFotoUrl("/uploads/antiga.png");
         return v;
@@ -58,26 +60,33 @@ class VantagemServiceTest {
     void criaVantagemValida() {
         when(storage.salvarImagem(any())).thenReturn("/uploads/nova.png");
 
-        var dto = service.criar(5L, " Combo ", " Lanche ", 40, foto());
+        var dto = service.criar(5L, " Combo ", " Lanche ", 40, CategoriaVantagem.RESTAURANTE, foto());
 
         assertEquals("Combo", dto.getNome());
         assertEquals(40, dto.getCustoMoedas());
         assertEquals("/uploads/nova.png", dto.getFotoUrl());
+        assertEquals(CategoriaVantagem.RESTAURANTE, dto.getCategoria());
         assertTrue(dto.getAtiva());
     }
 
     @Test
     void rejeitaCustoInvalidoENomeVazio() {
         assertEquals(400, assertThrows(ResponseStatusException.class,
-                () -> service.criar(5L, "A", "B", 0, foto())).getStatusCode().value());
+                () -> service.criar(5L, "A", "B", 0, CategoriaVantagem.PRODUTO, foto())).getStatusCode().value());
         assertEquals(400, assertThrows(ResponseStatusException.class,
-                () -> service.criar(5L, " ", "B", 10, foto())).getStatusCode().value());
+                () -> service.criar(5L, " ", "B", 10, CategoriaVantagem.PRODUTO, foto())).getStatusCode().value());
     }
 
     @Test
     void exigeFotoNaCriacao() {
         assertEquals(400, assertThrows(ResponseStatusException.class,
-                () -> service.criar(5L, "A", "B", 10, null)).getStatusCode().value());
+                () -> service.criar(5L, "A", "B", 10, CategoriaVantagem.PRODUTO, null)).getStatusCode().value());
+    }
+
+    @Test
+    void exigeCategoriaNaCriacao() {
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> service.criar(5L, "A", "B", 10, null, foto())).getStatusCode().value());
     }
 
     @Test
@@ -87,7 +96,7 @@ class VantagemServiceTest {
         when(vantagemRepository.findById(1L)).thenReturn(Optional.of(vantagemExistente(1L, outra)));
 
         assertEquals(404, assertThrows(ResponseStatusException.class,
-                () -> service.atualizar(5L, 1L, "A", "B", 10, null)).getStatusCode().value());
+                () -> service.atualizar(5L, 1L, "A", "B", 10, CategoriaVantagem.PRODUTO, null)).getStatusCode().value());
     }
 
     @Test
@@ -95,9 +104,10 @@ class VantagemServiceTest {
         when(vantagemRepository.findById(1L)).thenReturn(Optional.of(vantagemExistente(1L, empresa)));
         when(storage.salvarImagem(any())).thenReturn("/uploads/nova.png");
 
-        var dto = service.atualizar(5L, 1L, "Novo", "Desc", 20, foto());
+        var dto = service.atualizar(5L, 1L, "Novo", "Desc", 20, CategoriaVantagem.MENSALIDADE, foto());
 
         assertEquals("/uploads/nova.png", dto.getFotoUrl());
+        assertEquals(CategoriaVantagem.MENSALIDADE, dto.getCategoria());
         verify(storage).remover("/uploads/antiga.png");
     }
 
