@@ -242,7 +242,9 @@ async function remover(id) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  empresaId = new URLSearchParams(window.location.search).get('empresaId');
+  const sessao = window.AppSession?.current?.read?.();
+  const empresaDaSessao = sessao?.perfil === 'EMPRESA' ? sessao.id : null;
+  empresaId = empresaDaSessao;
   if (!empresaId) {
     $('btnNova').style.display = 'none';
     $('vantErro').textContent = 'Empresa não informada. Acesse com ?empresaId=<id> na URL.';

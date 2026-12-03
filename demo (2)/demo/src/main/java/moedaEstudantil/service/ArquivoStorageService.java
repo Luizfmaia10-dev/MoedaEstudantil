@@ -30,6 +30,8 @@ public class ArquivoStorageService {
             "image/webp", ".webp",
             "image/gif", ".gif");
 
+    private static final long TAMANHO_MAXIMO_BYTES = 5L * 1024 * 1024;
+
     private final Path diretorio;
 
     public ArquivoStorageService(@Value("${app.upload-dir:uploads}") String uploadDir) {
@@ -47,6 +49,13 @@ public class ArquivoStorageService {
 
     /** Salva a imagem e retorna a URL publica relativa (ex.: /uploads/abc.png). */
     public String salvarImagem(MultipartFile arquivo) {
+        if (arquivo == null || arquivo.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A imagem nao pode estar vazia.");
+        }
+        if (arquivo.getSize() > TAMANHO_MAXIMO_BYTES) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "A imagem excede o tamanho maximo de 5 MB.");
+        }
         String extensao = TIPOS_PERMITIDOS.get(arquivo.getContentType());
         if (extensao == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,

@@ -35,15 +35,15 @@ public class VantagemController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VantagemDTO> criar(@PathVariable Long empresaId,
-                                             @RequestParam String nome,
-                                             @RequestParam String descricao,
-                                             @RequestParam Integer custoMoedas,
-                                             @RequestParam(required = false) MultipartFile foto,
-                                             @RequestParam(required = false) TipoPoliticaBeneficio tipoPolitica,
-                                             @RequestParam(required = false) Integer valorDesconto,
-                                             @RequestParam(required = false) Integer percentualPorResgate,
-                                             @RequestParam(required = false) Integer percentualMaximo,
-                                             @RequestParam(required = false) Integer pontuacaoMinima) {
+                                             @RequestParam(name = "nome") String nome,
+                                             @RequestParam(name = "descricao") String descricao,
+                                             @RequestParam(name = "custoMoedas") Integer custoMoedas,
+                                             @RequestParam(name = "foto", required = false) MultipartFile foto,
+                                             @RequestParam(name = "tipoPolitica", required = false) TipoPoliticaBeneficio tipoPolitica,
+                                             @RequestParam(name = "valorDesconto", required = false) Integer valorDesconto,
+                                             @RequestParam(name = "percentualPorResgate", required = false) Integer percentualPorResgate,
+                                             @RequestParam(name = "percentualMaximo", required = false) Integer percentualMaximo,
+                                             @RequestParam(name = "pontuacaoMinima", required = false) Integer pontuacaoMinima) {
         ParametrosPoliticaBeneficio params = new ParametrosPoliticaBeneficio(
                 valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima);
         VantagemDTO criada = vantagemService.criar(empresaId, nome, descricao, custoMoedas, foto, tipoPolitica, params);
@@ -53,15 +53,15 @@ public class VantagemController {
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public VantagemDTO atualizar(@PathVariable Long empresaId,
                                  @PathVariable Long id,
-                                 @RequestParam String nome,
-                                 @RequestParam String descricao,
-                                 @RequestParam Integer custoMoedas,
-                                 @RequestParam(required = false) MultipartFile foto,
-                                 @RequestParam(required = false) TipoPoliticaBeneficio tipoPolitica,
-                                 @RequestParam(required = false) Integer valorDesconto,
-                                 @RequestParam(required = false) Integer percentualPorResgate,
-                                 @RequestParam(required = false) Integer percentualMaximo,
-                                 @RequestParam(required = false) Integer pontuacaoMinima) {
+                                 @RequestParam(name = "nome") String nome,
+                                 @RequestParam(name = "descricao") String descricao,
+                                 @RequestParam(name = "custoMoedas") Integer custoMoedas,
+                                 @RequestParam(name = "foto", required = false) MultipartFile foto,
+                                 @RequestParam(name = "tipoPolitica", required = false) TipoPoliticaBeneficio tipoPolitica,
+                                 @RequestParam(name = "valorDesconto", required = false) Integer valorDesconto,
+                                 @RequestParam(name = "percentualPorResgate", required = false) Integer percentualPorResgate,
+                                 @RequestParam(name = "percentualMaximo", required = false) Integer percentualMaximo,
+                                 @RequestParam(name = "pontuacaoMinima", required = false) Integer pontuacaoMinima) {
         ParametrosPoliticaBeneficio params = new ParametrosPoliticaBeneficio(
                 valorDesconto, percentualPorResgate, percentualMaximo, pontuacaoMinima);
         return vantagemService.atualizar(empresaId, id, nome, descricao, custoMoedas, foto, tipoPolitica, params);
