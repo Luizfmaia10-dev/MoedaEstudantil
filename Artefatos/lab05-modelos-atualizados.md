@@ -12,34 +12,80 @@ Este documento representa o código da branch `lab5` após a implementação das
 
 ## 2. Diagrama de classes integrado ao MVC
 
+> Para a atualização completa do diagrama de classes das releases anteriores (`diagrama-classes-v2.pdf`) incluindo todo o modelo de domínio (`Usuario`, `Aluno`, `Professor`, `EmpresaParceira`, `Instituicao`, `Conta`, `TransacaoGeral`, `Envio`, `SolicitacaoTransferencia`), enums, value objects e tabela de alterações estruturais, consulte [diagrama-classes-v3.md](diagrama-classes-v3.md).
+
 ```mermaid
 classDiagram
+    class VantagemController {
+        <<Controller>>
+        +criar(..., categoria, tipoPolitica, params)
+        +atualizar(..., categoria, tipoPolitica, params)
+    }
     class ResgateVantagemController {
+        <<Controller>>
         +catalogo(alunoId)
         +resgatar(alunoId, vantagemId)
         +cancelar(alunoId, resgateId)
     }
     class EstadoResgateController {
+        <<Controller>>
         +consultar(resgateId)
         +confirmar(empresaId, resgateId)
     }
+    class VantagemService {
+        <<Service>>
+        +criar(..., categoria, tipoPolitica, params)
+        +atualizar(..., categoria, tipoPolitica, params)
+    }
     class ResgateVantagemService {
+        <<Service>>
         +catalogo(alunoId)
         +resgatar(alunoId, vantagemId)
         +consultar(resgateId)
         +cancelar(alunoId, resgateId)
         +confirmar(empresaId, resgateId)
     }
+    class ExtratoService {
+        <<Service>>
+        +gerarExtrato(usuarioId, categoria)
+    }
+    class NotificacaoService {
+        <<Service>>
+        +notificarResgate(aluno, vantagem, codigo, beneficio)
+    }
+    class VantagemRepository {
+        <<Repository>>
+        +findAtivas()
+        +findAtivasByEmpresaId(empresaId)
+    }
     class TransacaoRepository {
-        <<repository>>
+        <<Repository>>
         +findResgateById(id)
+        +findResgateByIdParaAtualizacao(id)
         +countResgatesByAlunoId(alunoId)
+        +somarMoedasRecebidasPorAlunoId(alunoId)
+    }
+    class ContaRepository {
+        <<Repository>>
+        +findByUsuarioId(usuarioId)
+        +findByUsuarioIdParaAtualizacao(usuarioId)
+    }
+    class Usuario {
+        <<abstract>>
+    }
+    class Aluno
+    class EmpresaParceira
+    class Conta
+    class TransacaoGeral {
+        <<abstract>>
     }
     class ResgateVantagem {
         +status StatusResgate
         +codigoCupom String
         +tipoDocumento TipoDocumentoResgate
         +dataValidadeDocumento Date
+        +tituloDocumento String
+        +conteudoDocumento String
         +aplicacaoBeneficio AplicacaoBeneficio
     }
     class Vantagem {
@@ -48,45 +94,74 @@ classDiagram
         +parametrosPolitica ParametrosPoliticaBeneficio
     }
 
+    Usuario <|-- Aluno
+    Usuario <|-- EmpresaParceira
+    Usuario "1" -- "1" Conta
+    Conta "1" -- "0..*" TransacaoGeral
+    TransacaoGeral <|-- ResgateVantagem
+    EmpresaParceira "1" -- "0..*" Vantagem
+    Aluno "1" -- "0..*" ResgateVantagem
+    Vantagem "1" -- "0..*" ResgateVantagem
+
+    VantagemController --> VantagemService
     ResgateVantagemController --> ResgateVantagemService
     EstadoResgateController --> ResgateVantagemService
+    VantagemService --> VantagemRepository
+    ResgateVantagemService --> VantagemRepository
     ResgateVantagemService --> TransacaoRepository
-    TransacaoRepository --> ResgateVantagem
-    ResgateVantagem --> Vantagem
+    ResgateVantagemService --> ContaRepository
+    ResgateVantagemService --> NotificacaoService
+    ExtratoService --> ContaRepository
+    ExtratoService --> TransacaoRepository
+    VantagemRepository ..> Vantagem
+    TransacaoRepository ..> ResgateVantagem
+    ContaRepository ..> Conta
 
     class PoliticaBeneficio {
-        <<interface Strategy>>
-        +tipo()
-        +validarParametros()
-        +calcular()
+        <<interface - Strategy>>
+        +tipo() TipoPoliticaBeneficio
+        +validarParametros(params, custoBase)
+        +calcular(contexto) ResultadoBeneficio
     }
     class BeneficioFixo
     class BeneficioPercentual
     class BeneficioProgressivo
     class BeneficioPorPontuacao
     class CalculadoraBeneficio {
-        -estrategias Map
-        +calcular()
+        <<Context - Strategy>>
+        -estrategias Map~TipoPoliticaBeneficio, PoliticaBeneficio~
+        +validar(tipo, params, custoBase)
+        +calcular(tipo, contexto)
+    }
+    class AplicacaoBeneficio {
+        <<Embeddable - Snapshot>>
+        +status StatusAplicacaoBeneficio
+        +custoOriginal Integer
+        +desconto Integer
+        +custoFinal Integer
+        +descricaoAplicada String
     }
     PoliticaBeneficio <|.. BeneficioFixo
     PoliticaBeneficio <|.. BeneficioPercentual
     PoliticaBeneficio <|.. BeneficioProgressivo
     PoliticaBeneficio <|.. BeneficioPorPontuacao
     CalculadoraBeneficio o-- PoliticaBeneficio
+    VantagemService --> CalculadoraBeneficio
     ResgateVantagemService --> CalculadoraBeneficio
     ResgateVantagem *-- AplicacaoBeneficio
 
     class EstadoResgate {
-        <<interface State>>
-        +status()
-        +transicionar(evento)
+        <<interface - State>>
+        +status() StatusResgate
+        +transicionar(evento) StatusResgate
     }
     class EstadoSolicitado
     class EstadoAguardandoUtilizacao
     class EstadoTerminal
     class MaquinaEstadoResgate {
-        -estados Map
-        +transicionar(atual, evento)
+        <<Context - State>>
+        -estados Map~StatusResgate, EstadoResgate~
+        +transicionar(atual, evento) StatusResgate
     }
     EstadoResgate <|.. EstadoSolicitado
     EstadoResgate <|.. EstadoAguardandoUtilizacao
@@ -95,25 +170,39 @@ classDiagram
     ResgateVantagemService --> MaquinaEstadoResgate
 
     class EmissorDocumentoResgate {
-        <<abstract Creator>>
-        +categoria()
-        +emitir(contexto)
-        #criarDocumento(contexto)
+        <<abstract - Creator>>
+        +categoria() CategoriaVantagem
+        +emitir(contexto) DocumentoResgate
+        #criarDocumento(contexto, codigo) DocumentoResgate
     }
     class EmissorCupomRestaurante
     class EmissorComprovanteMensalidade
     class EmissorVoucherProduto
     class DocumentoResgate {
-        <<Product>>
+        <<interface - Product>>
+        +codigo() String
+        +tipo() TipoDocumentoResgate
+        +validade() Date
+        +titulo() String
+        +conteudo() String
     }
+    class CupomRestaurante
+    class ComprovanteMensalidade
+    class VoucherProduto
     class SeletorEmissorDocumento {
-        -emissores Map
-        +selecionar(categoria)
+        -emissores Map~CategoriaVantagem, EmissorDocumentoResgate~
+        +selecionar(categoria) EmissorDocumentoResgate
     }
     EmissorDocumentoResgate <|-- EmissorCupomRestaurante
     EmissorDocumentoResgate <|-- EmissorComprovanteMensalidade
     EmissorDocumentoResgate <|-- EmissorVoucherProduto
     EmissorDocumentoResgate ..> DocumentoResgate
+    DocumentoResgate <|.. CupomRestaurante
+    DocumentoResgate <|.. ComprovanteMensalidade
+    DocumentoResgate <|.. VoucherProduto
+    EmissorCupomRestaurante ..> CupomRestaurante
+    EmissorComprovanteMensalidade ..> ComprovanteMensalidade
+    EmissorVoucherProduto ..> VoucherProduto
     SeletorEmissorDocumento o-- EmissorDocumentoResgate
     ResgateVantagemService --> SeletorEmissorDocumento
 ```
@@ -225,7 +314,7 @@ flowchart TB
 flowchart TB
     A[Resgate com categoria] --> B[SeletorEmissorDocumento]
     B --> C{Categoria}
-    C -- ALIMENTACAO --> D[EmissorCupomRestaurante]
+    C -- RESTAURANTE --> D[EmissorCupomRestaurante]
     C -- MENSALIDADE --> E[EmissorComprovanteMensalidade]
     C -- PRODUTO --> F[EmissorVoucherProduto]
     D --> G[emitir: valida contexto e chama criarDocumento]

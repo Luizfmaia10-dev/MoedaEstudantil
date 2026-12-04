@@ -97,7 +97,8 @@ a
 
 Durante o Processo de Desenvolvimento, foram definidos os seguintes artefatos de especificação e modelagem para o projeto:
 * Veja o [**diagrama de casos de uso**](Artefatos/diagrama-casos-de-uso.pdf)
-* Veja o [**diagrama de classes**](Artefatos/diagrama-classes-v2.pdf)
+* Veja o [**diagrama de classes atualizado — v3 (Domínio, MVC e Padrões GoF)**](Artefatos/diagrama-classes-v3.md) *(versão anterior histórica: [v2](Artefatos/diagrama-classes-v2.pdf))*
+* Veja os [**modelos consolidados do Lab 05 (Classes, Estados, Atividades, Sequência, ER e Implantação)**](Artefatos/lab05-modelos-atualizados.md)
 * Veja o [**diagrama de componentes**](Artefatos/diagrama-componentes.pdf)
 * Veja o [**diagrama de entidade e relacionamento**](Artefatos/diagramaER.md)
 * Veja os [**diagramas de sequência**](Artefatos/diagramas-sequencia.md)
