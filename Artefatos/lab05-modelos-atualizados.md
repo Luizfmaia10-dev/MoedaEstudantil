@@ -315,36 +315,84 @@ erDiagram
 
 ## 7. Diagrama de implantação
 
+Representação da infraestrutura necessária para execução do sistema, detalhando dispositivos (`«device»`), ambientes de execução (`«execution environment»`), artefatos implantados (`«artifact»`), armazenamento, serviços externos e protocolos/portas de comunicação configurados em `application.properties` e `pom.xml`.
+
 ```mermaid
-flowchart LR
-    subgraph Cliente
-        B[Browser: HTML, CSS e JavaScript]
-    end
-    subgraph ServidorAplicacao
-        APP[Spring Boot / JVM 21]
-        MVC[Controllers, Services e Repositories]
-        OUTBOX[EmailOutboxProcessor]
-        UPLOAD[Diretório de uploads]
-        APP --- MVC
-        APP --- OUTBOX
-        APP --- UPLOAD
-    end
-    subgraph Dados
-        DB[(MySQL)]
-    end
-    subgraph ServicosExternos
-        RESEND[Resend API]
-        SMTP[Servidor SMTP alternativo]
-        OLLAMA[Ollama opcional]
+flowchart TB
+    subgraph DevCliente["«device» Estação do Usuário (Aluno, Professor ou Empresa)"]
+        subgraph Browser["«execution environment» Navegador Web"]
+            UI["«artifact» Frontend SPA/MPA (HTML5, CSS3, JS ES6+)"]
+            Sessao["sessionStorage (Sessão autenticada) + Web Speech API"]
+            UI --- Sessao
+        end
     end
 
-    B -->|HTTP ou HTTPS| APP
-    MVC -->|JDBC| DB
-    OUTBOX -->|consulta e atualização JDBC| DB
-    OUTBOX -->|HTTPS quando provider=resend| RESEND
-    OUTBOX -->|SMTP quando provider=smtp| SMTP
-    APP -->|HTTP local para recursos de IA| OLLAMA
+    subgraph DevApp["«device» Servidor de Aplicação (Host Local ou Cloud)"]
+        subgraph JVM["«execution environment» JVM (Java 21) — Spring Boot 4.1.1"]
+            Tomcat["«execution environment» Apache Tomcat 11 Embutido (:8080)"]
+            subgraph AppJar["«artifact» demo-0.0.1-SNAPSHOT.jar"]
+                Static["Recursos Estáticos (/static e /uploads/**)"]
+                MVC["Camada MVC: Controllers REST, Services (Strategy, State, Factory) e Repositories JPA"]
+                Sched["Agendadores: EmailOutboxScheduler (1s) e CreditoSemestralScheduler (cron diário)"]
+                Events["AutomacaoTransferenciaEventListener (Eventos de domínio + IA)"]
+            end
+            Tomcat --- Static
+            Tomcat --- MVC
+            MVC --- Sched
+            MVC --- Events
+        end
+
+        subgraph FS["«storage» Sistema de Arquivos do Host"]
+            Uploads["«artifact» Diretório uploads/ (Imagens JPG, PNG, WEBP, GIF — máx. 5 MB)"]
+            EnvFile["«artifact» Arquivo .env (DB_*, MAIL_*, RESEND_API_KEY, OLLAMA_*)"]
+        end
+
+        Static -->|"Leitura/Escrita I/O local"| Uploads
+        AppJar -.->|"spring.config.import"| EnvFile
+    end
+
+    subgraph DevDB["«device» Servidor de Banco de Dados"]
+        subgraph MySQL["«execution environment» MySQL 8+ (:3306)"]
+            Schema[("«database» Schema moeda_estudantil_db (Tabelas JPA + email_pendente outbox)")]
+        end
+    end
+
+    subgraph DevIA["«device» Host de Inferência IA (Opcional — Local)"]
+        subgraph OllamaEnv["«execution environment» Ollama Runtime (:11434)"]
+            Modelo["«artifact» Modelo qwen2.5:0.5b-instruct (Fallback local se offline)"]
+        end
+    end
+
+    subgraph ExtCloud["«external» Serviços Externos"]
+        CDN["«service» jsDelivr CDN (GSAP 3.12.5 e ScrollTrigger)"]
+        SMTP["«service» Servidor SMTP — Provider padrão (Mailpit/MailHog :1025 ou SMTP autenticado)"]
+        Resend["«service» Resend API (https://api.resend.com/emails — Provider alternativo)"]
+    end
+
+    UI -->|"HTTP/HTTPS :8080 (REST/JSON, multipart/form-data, HTML/CSS/JS)"| Tomcat
+    UI -->|"HTTPS :443 (Scripts JS)"| CDN
+
+    MVC -->|"JDBC / TCP :3306 (HikariCP + Hibernate/JPA)"| Schema
+    Sched -->|"JDBC / TCP :3306 (Polling outbox e crédito semestral)"| Schema
+
+    Sched -->|"SMTP / STARTTLS (app.mail.provider=smtp — padrão)"| SMTP
+    Sched -->|"HTTPS / REST JSON + Bearer + Idempotency-Key (app.mail.provider=resend)"| Resend
+
+    MVC -->|"HTTP / JSON :11434 (POST /api/chat — Assistente IA)"| OllamaEnv
+    Events -->|"HTTP / JSON :11434 (POST /api/chat — Avaliação automática IA)"| OllamaEnv
 ```
+
+### Especificação dos Nós e Mecanismos de Comunicação
+
+| Origem | Destino | Protocolo / Porta | Finalidade e Configuração |
+|---|---|---|---|
+| Navegador Web | Apache Tomcat 11 Embutido | `HTTP/HTTPS :8080` | Consumo da API REST (`/api/**`), upload de fotos (`multipart/form-data`), download das páginas estáticas e imagens (`/uploads/**`). |
+| Navegador Web | jsDelivr CDN | `HTTPS :443` | Carregamento opcional de `gsap.min.js` e `ScrollTrigger.min.js` para animações e modais. |
+| Spring Boot (MVC / Schedulers) | MySQL 8+ | `JDBC / TCP :3306` | Persistência relacional via HikariCP + Hibernate/Spring Data JPA (`DB_URL`, `DB_USER`, `DB_PASSWORD`). No perfil de testes automatizados é substituído por **H2 em memória**. |
+| Spring Boot (`ArquivoStorageService` / `UploadWebConfig`) | Sistema de Arquivos Local | I/O de disco | Gravação e leitura das fotos das vantagens em `app.upload-dir=uploads` (limite `5MB` por arquivo). |
+| `EmailOutboxProcessor` (`SmtpEmailSender`) | Servidor SMTP | `SMTP :1025` (ou `587` STARTTLS) | **Provedor padrão** (`app.mail.provider=smtp`, configurável via `MAIL_HOST`, `MAIL_PORT`, `MAIL_AUTH`, `MAIL_STARTTLS`). |
+| `EmailOutboxProcessor` (`ResendEmailSender`) | Resend API | `HTTPS :443` (REST/JSON) | Provedor alternativo em nuvem (`app.mail.provider=resend`, `RESEND_API_KEY`, envio idempotente para `https://api.resend.com/emails`). |
+| `OllamaInterpretador` / `OllamaAvaliador` | Ollama Runtime | `HTTP :11434` (`POST /api/chat`) | Recursos opcionais de IA local (`OLLAMA_URL`, `OLLAMA_MODEL=qwen2.5:0.5b-instruct`, timeout `8s`). Em caso de indisponibilidade, o assistente aplica fallback local (`InterpretadorTransferenciaLocal`). |
 
 ## 8. Resultado da auditoria
 
