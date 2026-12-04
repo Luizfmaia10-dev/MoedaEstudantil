@@ -61,7 +61,6 @@ classDiagram
     class TransacaoRepository {
         <<Repository>>
         +findResgateById(id)
-        +findResgateByIdParaAtualizacao(id)
         +countResgatesByAlunoId(alunoId)
         +somarMoedasRecebidasPorAlunoId(alunoId)
     }

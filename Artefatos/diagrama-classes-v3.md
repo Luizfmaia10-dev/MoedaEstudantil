@@ -206,7 +206,6 @@ classDiagram
         <<Repository>>
         +findByContaIdOrderByDataHoraDescIdDesc(contaId) List~TransacaoGeral~
         +findResgateById(id) Optional~ResgateVantagem~
-        +findResgateByIdParaAtualizacao(id) Optional~ResgateVantagem~
         +countResgatesByAlunoId(alunoId) long
         +somarMoedasRecebidasPorAlunoId(alunoId) Long
     }
