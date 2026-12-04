@@ -1,5 +1,7 @@
 # Plano de Implementação — Políticas de Benefício (Padrão GoF Strategy)
 
+> **Status:** implementado. Os diagramas integrados e atuais do Lab 05 estão em `Artefatos/lab05-modelos-atualizados.md`; este arquivo preserva a especificação detalhada da funcionalidade 2.2.
+
 ## 1. Contexto e Objetivo
 
 Atualmente, a entidade `Vantagem` possui apenas `nome`, `descricao`, `fotoUrl`, `custoMoedas`, `ativa` e `empresa`, aplicando uma regra única (débito integral de `custoMoedas`) em `ResgateVantagemService`.

@@ -1,5 +1,7 @@
 # Funcionalidade 2.4 - Luizin
 
+> **Status:** implementado. A visão integrada e atual dos diagramas do Lab 05 está em `Artefatos/lab05-modelos-atualizados.md`; este arquivo preserva o detalhamento da funcionalidade 2.4.
+
 ## Emissão de cupons e comprovantes de resgate - Factory Method
 
 Este documento registra a implementação da funcionalidade 2.4 da Release 3. O sistema emite documentos diferentes conforme a categoria da vantagem, integrado ao fluxo atual de resgate, à arquitetura MVC, à fila persistente de e-mails e às telas da empresa e do aluno.

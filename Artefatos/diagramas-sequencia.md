@@ -1,5 +1,7 @@
 # Diagramas de Sequência — Sistema de Moeda Estudantil
 
+> **Versão histórica dos casos de uso gerais.** O fluxo atualizado de resgate com Strategy, State, Factory Method e outbox está em `lab05-modelos-atualizados.md` e prevalece para a avaliação do Lab 05.
+
 Este documento reúne os **13 diagramas de sequência** dos casos de uso (incluindo os relacionamentos `<<include>>`) do Sistema de Moeda Estudantil, seguindo a arquitetura MVC em camadas do projeto (`View/Frontend` → `Controller` → `Service` → `Repository` → `Banco de Dados`). Emails passam por uma fila persistente e são entregues por Resend ou SMTP após o commit.
 
 ---

@@ -1,5 +1,7 @@
 # Padrão GoF Strategy — Políticas de Benefício
 
+> Diagrama específico da funcionalidade 2.2. Para a visão integrada e atual do Lab 05, consulte `lab05-modelos-atualizados.md`.
+
 Documentação visual da aplicação do padrão **Strategy** ao cálculo de benefícios em vantagens do Sistema de Moeda Estudantil, contendo os diagramas de **Classes**, **Estado** (`AplicacaoBeneficio`) e **Atividade**.
 
 ---
