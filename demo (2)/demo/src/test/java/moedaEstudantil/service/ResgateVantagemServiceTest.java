@@ -13,6 +13,7 @@ import moedaEstudantil.repository.AlunoRepository;
 import moedaEstudantil.repository.ContaRepository;
 import moedaEstudantil.repository.TransacaoRepository;
 import moedaEstudantil.repository.VantagemRepository;
+import moedaEstudantil.resgate.StatusResgate;
 import moedaEstudantil.service.documento.DocumentoResgate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -88,6 +90,8 @@ class ResgateVantagemServiceTest {
         assertEquals(30, conta.getSaldoCorrente());
         assertEquals(30, resultado.saldoAtual());
         assertEquals(40, resultado.custoFinal());
+        assertEquals(99L, resultado.resgateId());
+        assertEquals(StatusResgate.AGUARDANDO_UTILIZACAO, resultado.status());
         assertEquals(0, resultado.desconto());
         assertTrue(resultado.codigoCupom().matches("DOC-[A-F0-9]{8}"));
         ArgumentCaptor<ResgateVantagem> captor = ArgumentCaptor.forClass(ResgateVantagem.class);
@@ -97,6 +101,7 @@ class ResgateVantagemServiceTest {
         assertEquals(resultado.tipoDocumento(), salvo.getTipoDocumento());
         assertEquals(resultado.conteudoDocumento(), salvo.getConteudoDocumento());
         assertEquals(StatusAplicacaoBeneficio.APLICADA, salvo.getAplicacaoBeneficio().getStatus());
+        assertEquals(StatusResgate.AGUARDANDO_UTILIZACAO, salvo.getStatus());
         verify(notificacaoService).notificarResgate(eq(aluno), eq(vantagem), any(DocumentoResgate.class),
                 any(ResultadoBeneficio.class));
     }
@@ -194,5 +199,59 @@ class ResgateVantagemServiceTest {
         assertEquals("Aluno Teste", catalogo.alunoNome());
         assertEquals(70, catalogo.saldo());
         assertEquals("Cantina", catalogo.vantagens().get(0).empresaNome());
+    }
+
+    @Test
+    void empresaResponsavelConfirmaResgateAguardandoUtilizacao() {
+        ResgateVantagem resgate = resgateAguardandoUtilizacao();
+        when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgate));
+
+        var resultado = service.confirmar(5L, 99L);
+
+        assertEquals(StatusResgate.CONFIRMADO, resultado.status());
+        assertEquals(StatusResgate.CONFIRMADO, resgate.getStatus());
+        verify(transacaoRepository).save(resgate);
+    }
+
+    @Test
+    void alunoProprietarioCancelaResgateAguardandoUtilizacao() {
+        ResgateVantagem resgate = resgateAguardandoUtilizacao();
+        when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgate));
+
+        var resultado = service.cancelar(4L, 99L);
+
+        assertEquals(StatusResgate.CANCELADO, resultado.status());
+    }
+
+    @Test
+    void impedeConfirmacaoPorOutraEmpresa() {
+        ResgateVantagem resgate = resgateAguardandoUtilizacao();
+        when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgate));
+
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.confirmar(8L, 99L)).getStatusCode().value());
+    }
+
+    @Test
+    void consultaExpiraResgateComDocumentoVencido() {
+        ResgateVantagem resgate = resgateAguardandoUtilizacao();
+        resgate.setDataValidadeDocumento(new Date(System.currentTimeMillis() - 1_000));
+        when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgate));
+
+        var resultado = service.consultar(99L);
+
+        assertEquals(StatusResgate.EXPIRADO, resultado.status());
+        verify(transacaoRepository).save(resgate);
+    }
+
+    private ResgateVantagem resgateAguardandoUtilizacao() {
+        ResgateVantagem resgate = new ResgateVantagem();
+        resgate.setId(99L);
+        resgate.setAluno(aluno);
+        resgate.setVantagem(vantagem);
+        resgate.setStatus(StatusResgate.AGUARDANDO_UTILIZACAO);
+        resgate.setCodigoCupom("DOC-12345678");
+        resgate.setDataValidadeDocumento(new Date(System.currentTimeMillis() + 60_000));
+        return resgate;
     }
 }

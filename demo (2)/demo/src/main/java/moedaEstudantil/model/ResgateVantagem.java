@@ -2,10 +2,15 @@ package moedaEstudantil.model;
 
 import jakarta.persistence.*;
 import moedaEstudantil.beneficio.AplicacaoBeneficio;
+import moedaEstudantil.resgate.StatusResgate;
 
 @Entity
 @DiscriminatorValue("RESGATE")
 public class ResgateVantagem extends TransacaoGeral {
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_resgate")
+    private StatusResgate status = StatusResgate.SOLICITADO;
+
     @Column(name = "codigo_cupom", unique = true)
     private String codigoCupom;
 
@@ -48,4 +53,8 @@ public class ResgateVantagem extends TransacaoGeral {
     public void setVantagem(Vantagem vantagem) { this.vantagem = vantagem; }
     public AplicacaoBeneficio getAplicacaoBeneficio() { return aplicacaoBeneficio; }
     public void setAplicacaoBeneficio(AplicacaoBeneficio aplicacaoBeneficio) { this.aplicacaoBeneficio = aplicacaoBeneficio; }
+    public StatusResgate getStatus() {
+        return status == null ? StatusResgate.AGUARDANDO_UTILIZACAO : status;
+    }
+    public void setStatus(StatusResgate status) { this.status = status; }
 }

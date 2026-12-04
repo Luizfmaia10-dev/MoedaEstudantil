@@ -5,6 +5,7 @@ import moedaEstudantil.beneficio.CalculadoraBeneficio;
 import moedaEstudantil.beneficio.ContextoBeneficio;
 import moedaEstudantil.beneficio.ResultadoBeneficio;
 import moedaEstudantil.dto.CatalogoVantagemDTO;
+import moedaEstudantil.dto.EstadoResgateDTO;
 import moedaEstudantil.dto.ResgateResultadoDTO;
 import moedaEstudantil.model.Aluno;
 import moedaEstudantil.model.Conta;
@@ -15,6 +16,9 @@ import moedaEstudantil.repository.AlunoRepository;
 import moedaEstudantil.repository.ContaRepository;
 import moedaEstudantil.repository.TransacaoRepository;
 import moedaEstudantil.repository.VantagemRepository;
+import moedaEstudantil.resgate.EventoResgate;
+import moedaEstudantil.resgate.MaquinaEstadoResgate;
+import moedaEstudantil.resgate.StatusResgate;
 import moedaEstudantil.service.documento.ContextoDocumentoResgate;
 import moedaEstudantil.service.documento.DocumentoResgate;
 import moedaEstudantil.service.documento.EmissorComprovanteMensalidade;
@@ -40,26 +44,27 @@ public class ResgateVantagemService {
     private final NotificacaoService notificacaoService;
     private final CalculadoraBeneficio calculadoraBeneficio;
     private final SeletorEmissorDocumento seletorEmissor;
+    private final MaquinaEstadoResgate maquinaEstado;
 
     public ResgateVantagemService(AlunoRepository alunoRepository, ContaRepository contaRepository,
                                   VantagemRepository vantagemRepository, TransacaoRepository transacaoRepository,
                                   NotificacaoService notificacaoService) {
         this(alunoRepository, contaRepository, vantagemRepository, transacaoRepository,
-                notificacaoService, CalculadoraBeneficio.padrao(), seletorPadrao());
+                notificacaoService, CalculadoraBeneficio.padrao(), seletorPadrao(), new MaquinaEstadoResgate());
     }
 
     public ResgateVantagemService(AlunoRepository alunoRepository, ContaRepository contaRepository,
                                   VantagemRepository vantagemRepository, TransacaoRepository transacaoRepository,
                                   NotificacaoService notificacaoService, CalculadoraBeneficio calculadoraBeneficio) {
         this(alunoRepository, contaRepository, vantagemRepository, transacaoRepository,
-                notificacaoService, calculadoraBeneficio, seletorPadrao());
+                notificacaoService, calculadoraBeneficio, seletorPadrao(), new MaquinaEstadoResgate());
     }
 
     @Autowired
     public ResgateVantagemService(AlunoRepository alunoRepository, ContaRepository contaRepository,
                                   VantagemRepository vantagemRepository, TransacaoRepository transacaoRepository,
                                   NotificacaoService notificacaoService, CalculadoraBeneficio calculadoraBeneficio,
-                                  SeletorEmissorDocumento seletorEmissor) {
+                                  SeletorEmissorDocumento seletorEmissor, MaquinaEstadoResgate maquinaEstado) {
         this.alunoRepository = alunoRepository;
         this.contaRepository = contaRepository;
         this.vantagemRepository = vantagemRepository;
@@ -67,6 +72,7 @@ public class ResgateVantagemService {
         this.notificacaoService = notificacaoService;
         this.calculadoraBeneficio = calculadoraBeneficio;
         this.seletorEmissor = seletorEmissor;
+        this.maquinaEstado = maquinaEstado;
     }
 
     @Transactional(readOnly = true)
@@ -140,10 +146,13 @@ public class ResgateVantagemService {
         resgate.setDataValidadeDocumento(documento.validade());
         resgate.setTituloDocumento(documento.titulo());
         resgate.setConteudoDocumento(documento.conteudo());
+        resgate.setStatus(maquinaEstado.transicionar(resgate.getStatus(), EventoResgate.DOCUMENTO_EMITIDO));
         transacaoRepository.save(resgate);
 
         notificacaoService.notificarResgate(aluno, vantagem, documento, resultado);
         return new ResgateResultadoDTO(
+                resgate.getId(),
+                resgate.getStatus(),
                 documento.codigo(),
                 MovimentacaoSaldo.saldo(conta),
                 resultado.custoOriginal(),
@@ -156,6 +165,55 @@ public class ResgateVantagemService {
                 documento.titulo(),
                 documento.conteudo()
         );
+    }
+
+    @Transactional
+    public EstadoResgateDTO consultar(Long resgateId) {
+        return estado(atualizarExpiracao(buscarResgate(resgateId)));
+    }
+
+    @Transactional
+    public EstadoResgateDTO cancelar(Long alunoId, Long resgateId) {
+        ResgateVantagem resgate = atualizarExpiracao(buscarResgate(resgateId));
+        if (!resgate.getAluno().getId().equals(alunoId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "O resgate pertence a outro aluno.");
+        }
+        return transicionar(resgate, EventoResgate.CANCELAR);
+    }
+
+    @Transactional
+    public EstadoResgateDTO confirmar(Long empresaId, Long resgateId) {
+        ResgateVantagem resgate = atualizarExpiracao(buscarResgate(resgateId));
+        if (!resgate.getVantagem().getEmpresa().getId().equals(empresaId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "O resgate pertence a outra empresa.");
+        }
+        return transicionar(resgate, EventoResgate.CONFIRMAR);
+    }
+
+    private EstadoResgateDTO transicionar(ResgateVantagem resgate, EventoResgate evento) {
+        resgate.setStatus(maquinaEstado.transicionar(resgate.getStatus(), evento));
+        transacaoRepository.save(resgate);
+        return estado(resgate);
+    }
+
+    private ResgateVantagem atualizarExpiracao(ResgateVantagem resgate) {
+        if (resgate.getStatus() == StatusResgate.AGUARDANDO_UTILIZACAO
+                && resgate.getDataValidadeDocumento() != null
+                && resgate.getDataValidadeDocumento().before(new Date())) {
+            resgate.setStatus(maquinaEstado.transicionar(resgate.getStatus(), EventoResgate.EXPIRAR));
+            transacaoRepository.save(resgate);
+        }
+        return resgate;
+    }
+
+    private ResgateVantagem buscarResgate(Long id) {
+        return transacaoRepository.findResgateById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resgate nao encontrado."));
+    }
+
+    private EstadoResgateDTO estado(ResgateVantagem resgate) {
+        return new EstadoResgateDTO(resgate.getId(), resgate.getStatus(),
+                resgate.getCodigoCupom(), resgate.getDataValidadeDocumento());
     }
 
     private CatalogoVantagemDTO.Item item(Vantagem v, int saldo, int pontuacao, long resgatesAnteriores) {

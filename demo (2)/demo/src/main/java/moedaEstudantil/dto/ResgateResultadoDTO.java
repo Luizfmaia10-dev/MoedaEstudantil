@@ -1,9 +1,12 @@
 package moedaEstudantil.dto;
 
 import moedaEstudantil.model.TipoDocumentoResgate;
+import moedaEstudantil.resgate.StatusResgate;
 import java.util.Date;
 
 public record ResgateResultadoDTO(
+        Long resgateId,
+        StatusResgate status,
         String codigoCupom,
         int saldoAtual,
         int custoOriginal,

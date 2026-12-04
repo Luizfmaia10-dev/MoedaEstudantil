@@ -2,6 +2,7 @@ package moedaEstudantil.controller;
 
 import moedaEstudantil.dto.CatalogoVantagemDTO;
 import moedaEstudantil.dto.ResgateResultadoDTO;
+import moedaEstudantil.dto.EstadoResgateDTO;
 import moedaEstudantil.service.ResgateVantagemService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,5 +33,10 @@ public class ResgateVantagemController {
     public ResponseEntity<ResgateResultadoDTO> resgatar(@PathVariable Long alunoId,
                                                         @PathVariable Long vantagemId) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.resgatar(alunoId, vantagemId));
+    }
+
+    @PostMapping("/resgates/{resgateId}/cancelar")
+    public EstadoResgateDTO cancelar(@PathVariable Long alunoId, @PathVariable Long resgateId) {
+        return service.cancelar(alunoId, resgateId);
     }
 }
