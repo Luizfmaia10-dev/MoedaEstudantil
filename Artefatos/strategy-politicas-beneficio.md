@@ -1,8 +1,8 @@
 # Padrão GoF Strategy — Políticas de Benefício
 
-> Diagrama específico da funcionalidade 2.2. Para a visão integrada e atual do Lab 05, consulte `lab05-modelos-atualizados.md`.
+> Diagrama específico da funcionalidade 2.2 (Lab05S01). Para a visão integrada dos três padrões do Lab 05, consulte `lab05-modelos-atualizados.md` e `diagrama-classes-v3.md`.
 
-Documentação visual da aplicação do padrão **Strategy** ao cálculo de benefícios em vantagens do Sistema de Moeda Estudantil, contendo os diagramas de **Classes**, **Estado** (`AplicacaoBeneficio`) e **Atividade**.
+Documentação visual da aplicação do padrão **Strategy** ao cálculo de benefícios em vantagens do Sistema de Moeda Estudantil, contendo os diagramas de **Classes**, **Estados** (`AplicacaoBeneficio`) e **Atividades** com raias de responsabilidade e fluxos alternativos.
 
 ---
 
@@ -115,50 +115,81 @@ classDiagram
 
 ---
 
-## 2. Diagrama de Estado — `AplicacaoBeneficio`
+## 2. Diagrama de Estados — `AplicacaoBeneficio`
 
-Ciclo de vida da aplicação de uma política de benefício durante o resgate de uma vantagem:
+Representa o ciclo de vida do objeto `AplicacaoBeneficio`, explicitando **estados**, **eventos**, **condições de guarda** (`[...]`) e **ações** (`/ ...`) que provocam as transições:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDENTE : Resgate iniciado (AplicacaoBeneficio.pendente)
+    [*] --> PENDENTE : resgateSolicitado [vantagem ativa e custoBase > 0] / AplicacaoBeneficio.pendente()
 
-    PENDENTE --> CALCULADA : Estrategia executa calcular(contexto) / registrarCalculo(resultado)
-    PENDENTE --> REJEITADA : Falha antes do calculo / rejeitar(motivo)
+    PENDENTE --> CALCULADA : estrategiaExecutada [politica valida e contexto montado] / registrarCalculo(resultado)
+    PENDENTE --> REJEITADA : erroPreCalculo [politica ou contexto invalido] / rejeitar(motivo)
 
-    CALCULADA --> APLICADA : Saldo suficiente, debito confirmado e snapshot salvo / aplicar()
-    CALCULADA --> REJEITADA : Saldo insuficiente para custoFinal / rejeitar(motivo)
+    CALCULADA --> APLICADA : debitoConfirmado [saldoAluno >= custoFinal] / aplicar() e persistir snapshot
+    CALCULADA --> REJEITADA : debitoRecusado [saldoAluno < custoFinal] / rejeitar(motivo) e rollback
 
-    APLICADA --> [*] : Cupom emitido e snapshot imutavel preservado
-    REJEITADA --> [*] : Rollback da transacao e HTTP 400 retornado
+    APLICADA --> [*] : cupom emitido e snapshot imutavel preservado
+    REJEITADA --> [*] : transacao desfeita e HTTP 400 retornado
 ```
+
+### Tabela de Transições (`AplicacaoBeneficio`)
+
+| Estado Origem | Evento | Condição de Guarda | Ação | Estado Destino |
+|---|---|---|---|---|
+| Inicial (`[*]`) | `resgateSolicitado` | Vantagem ativa, possui empresa e `custoBase > 0` | `AplicacaoBeneficio.pendente()` | `PENDENTE` |
+| `PENDENTE` | `estrategiaExecutada` | Estratégia resolvida e `ContextoBeneficio` válido | `registrarCalculo(resultado)` grava `custoOriginal`, `desconto`, `custoFinal` e `descricaoAplicada` | `CALCULADA` |
+| `PENDENTE` | `erroPreCalculo` | Política não suportada ou falha antes do cálculo | `rejeitar(motivo)` | `REJEITADA` |
+| `CALCULADA` | `debitoConfirmado` | `saldoAluno >= resultado.custoFinal()` | Debita conta, chama `aplicar()` e salva snapshot em `ResgateVantagem` | `APLICADA` |
+| `CALCULADA` | `debitoRecusado` | `saldoAluno < resultado.custoFinal()` | `rejeitar("Saldo insuficiente...")` e rollback (`400 Bad Request`) | `REJEITADA` |
+
+> Tentativas de transições fora da tabela (ex.: `aplicar()` a partir de `PENDENTE`, `registrarCalculo()` após `CALCULADA`, ou `rejeitar()` após `APLICADA`) lançam `IllegalStateException`.
 
 ---
 
-## 3. Diagrama de Atividade — Configuração e Resgate com Política de Benefício
+## 3. Diagrama de Atividades — Configuração e Resgate com Política de Benefício
+
+Apresenta o fluxo completo separado por **raias de responsabilidade dos participantes** (`Empresa Parceira`, `Sistema` e `Aluno`), destacando decisões e **fluxos alternativos** (parâmetros inválidos, vantagem indisponível e saldo insuficiente):
 
 ```mermaid
-flowchart TD
-    Inicio(["Inicio"]) --> SelPol["Empresa seleciona politica de beneficio (Fixo, Percentual, Progressivo ou Por Pontuacao)"]
-    SelPol --> InfParams["Empresa informa custo base e parametros da politica"]
-    InfParams --> Valida{"CalculadoraBeneficio valida parametros pela estrategia?"}
+flowchart TB
+    subgraph Empresa["Empresa Parceira"]
+        E1(["Inicio"]) --> E2["Seleciona politica de beneficio (Fixo, Percentual, Progressivo ou Por Pontuacao)"]
+        E2 --> E3["Informa custo base, foto e parametros da politica"]
+        E4["Corrige parametros informados"] --> E3
+    end
 
-    Valida -- "Nao" --> ErroVal["Sistema retorna erro 400 com mensagem da politica"]
-    ErroVal --> InfParams
+    subgraph Sistema["Sistema (MVC + Strategy)"]
+        S1{"VantagemService delega validacao a CalculadoraBeneficio: parametros validos?"}
+        S2["Fluxo alternativo: retorna HTTP 400 com mensagem da estrategia"]
+        S3["Persiste Vantagem com tipoPolitica e parametrosPolitica"]
 
-    Valida -- "Sim" --> SalvaVant["Sistema persiste Vantagem com tipoPolitica e parametrosPolitica"]
-    SalvaVant --> AlunoAcessa["Aluno consulta catalogo e solicita resgate da vantagem"]
-    AlunoAcessa --> CriaApp["ResgateVantagemService inicia AplicacaoBeneficio (PENDENTE)"]
-    CriaApp --> MontaCtx["Monta ContextoBeneficio (custoBase, parametros, saldo, pontuacao e resgates anteriores)"]
-    MontaCtx --> Calc["CalculadoraBeneficio resolve estrategia e executa calcular(contexto)"]
-    Calc --> EstadoCalc["AplicacaoBeneficio registra ResultadoBeneficio (CALCULADA)"]
-    EstadoCalc --> ChecaSaldo{"Saldo do aluno >= custoFinal?"}
+        S4{"Vantagem existe e esta ativa?"}
+        S5["Fluxo alternativo: retorna HTTP 404 (Vantagem nao encontrada)"]
+        S6["Bloqueia conta (PESSIMISTIC_WRITE) e inicia AplicacaoBeneficio (PENDENTE)"]
+        S7["Monta ContextoBeneficio (custoBase, parametros, saldo, pontuacao e resgates anteriores)"]
+        S8["CalculadoraBeneficio resolve estrategia e executa calcular(contexto)"]
+        S9["AplicacaoBeneficio grava ResultadoBeneficio (CALCULADA)"]
+        S10{"Saldo do aluno >= custoFinal?"}
+        S11["Fluxo alternativo: AplicacaoBeneficio transita para REJEITADA, rollback e HTTP 400"]
+        S12["Debita custoFinal e marca AplicacaoBeneficio como APLICADA"]
+        S13["Persiste ResgateVantagem com snapshot imutavel e agenda e-mails com custo final"]
+    end
 
-    ChecaSaldo -- "Nao" --> Rejeita["AplicacaoBeneficio transita para REJEITADA e rollback (HTTP 400)"]
-    Rejeita --> FimRej(["Fim (Resgate rejeitado)"])
+    subgraph Aluno["Aluno"]
+        A1["Consulta catalogo (ve custo original, desconto e custo final)"]
+        A2["Solicita resgate da vantagem escolhida"]
+        A3["Recebe cupom e comprovante com o beneficio aplicado"] --> A4(["Fim"])
+        A5["Visualiza alerta de erro (404 ou saldo insuficiente)"] --> A6(["Fim alternativo"])
+    end
 
-    ChecaSaldo -- "Sim" --> Debita["Debita custoFinal da conta do aluno e marca AplicacaoBeneficio como APLICADA"]
-    Debita --> Persiste["Persiste ResgateVantagem com snapshot imutavel e codigo do cupom"]
-    Persiste --> Email["Agenda notificacao por e-mail ao aluno e a empresa com o custo final do snapshot"]
-    Email --> FimOk(["Fim (Cupom emitido)"])
+    E3 --> S1
+    S1 -- "Nao (parametros invalidos)" --> S2 --> E4
+    S1 -- "Sim" --> S3 --> A1 --> A2 --> S4
+
+    S4 -- "Nao" --> S5 --> A5
+    S4 -- "Sim" --> S6 --> S7 --> S8 --> S9 --> S10
+
+    S10 -- "Nao (saldo insuficiente)" --> S11 --> A5
+    S10 -- "Sim" --> S12 --> S13 --> A3
 ```

@@ -213,13 +213,13 @@ classDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDENTE: pendente()
-    PENDENTE --> CALCULADA: registrarCalculo(resultado)
-    PENDENTE --> REJEITADA: rejeitar(motivo)
-    CALCULADA --> APLICADA: debito aceito / aplicar()
-    CALCULADA --> REJEITADA: saldo insuficiente / rejeitar(motivo)
+    [*] --> PENDENTE: resgateSolicitado [vantagem ativa e custoBase > 0] / pendente()
+    PENDENTE --> CALCULADA: estrategiaExecutada [politica valida] / registrarCalculo(resultado)
+    PENDENTE --> REJEITADA: erroPreCalculo [politica ou contexto invalido] / rejeitar(motivo)
+    CALCULADA --> APLICADA: debitoConfirmado [saldoAluno >= custoFinal] / aplicar()
+    CALCULADA --> REJEITADA: debitoRecusado [saldoAluno < custoFinal] / rejeitar(motivo)
     APLICADA --> [*]: snapshot persistido
-    REJEITADA --> [*]: rollback do resgate
+    REJEITADA --> [*]: rollback do resgate (HTTP 400)
 ```
 
 ### 3.2 Funcionalidade 2.3 — `ResgateVantagem`
@@ -260,24 +260,32 @@ stateDiagram-v2
 flowchart TB
     subgraph Empresa
         A[Seleciona política e parâmetros]
+        A2[Corrige parâmetros] --> A
     end
     subgraph Sistema
-        B{Estratégia valida?}
+        B{Estratégia valida parâmetros?}
+        B2[Retorna HTTP 400]
         C[Persiste vantagem]
-        D[Monta ContextoBeneficio]
-        E[Calculadora delega à Strategy]
+        V{Vantagem ativa?}
+        V2[Retorna HTTP 404]
+        D[Monta ContextoBeneficio e inicia PENDENTE]
+        E[Calculadora delega à Strategy -> CALCULADA]
         F{Saldo cobre custo final?}
-        G[Persiste snapshot APLICADA]
-        H[Rejeita e executa rollback]
+        G[Debita e persiste snapshot APLICADA]
+        H[Marca REJEITADA, rollback e HTTP 400]
     end
     subgraph Aluno
-        I[Consulta catálogo e resgata]
+        I[Consulta catálogo e solicita resgate]
+        J[Recebe cupom com benefício aplicado]
+        K[Visualiza erro de validação/saldo]
     end
     A --> B
-    B -- não --> A
-    B -- sim --> C --> I --> D --> E --> F
-    F -- sim --> G
-    F -- não --> H
+    B -- não --> B2 --> A2
+    B -- sim --> C --> I --> V
+    V -- não --> V2 --> K
+    V -- sim --> D --> E --> F
+    F -- sim --> G --> J
+    F -- não --> H --> K
 ```
 
 ### 4.2 State
