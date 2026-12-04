@@ -141,7 +141,7 @@
     <!-- ====================================================================
          ESTADO 2: AUTENTICADO (VISUALIZAR, EDITAR DADOS E EXCLUIR CONTA)
          ==================================================================== -->
-    <section id="profileSection" class="profile-section" style="display: none;">
+    <section id="profileSection" class="profile-section empresa-profile" style="display: none;">
       
       <!-- CARTÃO 1: VISUALIZAÇÃO DOS DADOS DA EMPRESA (READ) -->
       <div id="viewProfileCard" class="profile-card">
@@ -246,6 +246,21 @@
 
       </div>
 
+      <div id="resgatesEmpresa" class="profile-card">
+        <div class="card-intro">
+          <h2>Confirmar utilização de resgate</h2>
+          <p>Peça ao aluno o número do resgate exibido no extrato. Confirme somente após entregar a vantagem.</p>
+        </div>
+        <form id="consultarResgateForm">
+          <div class="form-group">
+            <label for="resgateIdEmpresa" class="form-label">Número do resgate</label>
+            <input type="number" id="resgateIdEmpresa" class="form-control" min="1" step="1" required>
+          </div>
+          <button type="submit" id="btnConsultarResgate" class="btn-secondary">Consultar resgate</button>
+        </form>
+        <p id="estadoResgateEmpresa" role="status" aria-live="polite"></p>
+        <button type="button" id="btnConfirmarResgate" class="btn-primary" hidden>Confirmar utilização</button>
+      </div>
     </section>
 
   </main>
@@ -297,6 +312,8 @@
   <script src="js/core/format.js"></script>
   <script src="js/auth-api.js"></script>
   <script src="js/empresa-api.js"></script>
+  <script src="js/estado-resgate-api.js"></script>
+  <script src="js/empresa-resgates.js"></script>
   <script src="js/empresa.js"></script>
 
 </body>

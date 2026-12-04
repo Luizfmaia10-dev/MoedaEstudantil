@@ -36,6 +36,7 @@ public class ExtratoDTO {
         private String tituloDocumento;
         private String conteudoDocumento;
         private Date validadeDocumento;
+        private String statusResgate;
 
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -62,5 +63,7 @@ public class ExtratoDTO {
         public void setConteudoDocumento(String conteudoDocumento) { this.conteudoDocumento = conteudoDocumento; }
         public Date getValidadeDocumento() { return validadeDocumento; }
         public void setValidadeDocumento(Date validadeDocumento) { this.validadeDocumento = validadeDocumento; }
+        public String getStatusResgate() { return statusResgate; }
+        public void setStatusResgate(String statusResgate) { this.statusResgate = statusResgate; }
     }
 }

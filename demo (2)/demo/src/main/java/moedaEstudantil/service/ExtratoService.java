@@ -73,6 +73,7 @@ public class ExtratoService {
                     : "Recebeu do Prof. " + nomeDe(e.getProfessor()) + motivo);
         } else if (t instanceof ResgateVantagem r) {
             dto.setCategoria(CATEGORIA_RESGATE);
+            dto.setStatusResgate(r.getStatus().name());
             String vantagem = r.getVantagem() == null ? "vantagem" : r.getVantagem().getNome();
             String cupom = r.getCodigoCupom() == null ? "" : " (cupom " + r.getCodigoCupom() + ")";
             // Usa sempre o snapshot gravado no resgate, nunca recalcula pela politica atual da vantagem
@@ -88,6 +89,9 @@ public class ExtratoService {
             dto.setTituloDocumento(r.getTituloDocumento());
             dto.setConteudoDocumento(r.getConteudoDocumento());
             dto.setValidadeDocumento(r.getDataValidadeDocumento());
+        } else if (t instanceof EstornoResgate e) {
+            dto.setCategoria(CATEGORIA_RESGATE);
+            dto.setDescricao("Estorno do resgate #" + e.getResgate().getId());
         } else if (t instanceof TransferenciaEntreAlunos tr) {
             dto.setCategoria(CATEGORIA_TRANSFERENCIA);
             SolicitacaoTransferencia s = tr.getSolicitacao();

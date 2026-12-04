@@ -15,6 +15,7 @@
     ],
     EMPRESA: [
       { title: 'Gestão de Vantagens', description: 'Cadastre e gerencie as vantagens oferecidas.', eyebrow: 'EMPRESA', href: id => `vantagens.html?empresaId=${id}` },
+      { title: 'Confirmar Resgates', description: 'Consulte o status e confirme a utilização das vantagens.', eyebrow: 'EMPRESA', href: () => 'empresa.html#resgatesEmpresa' },
       { title: 'Perfil da Empresa', description: 'Consulte, edite os dados da empresa ou exclua sua conta.', eyebrow: 'EMPRESA', href: () => 'empresa.html' }
     ]
   };

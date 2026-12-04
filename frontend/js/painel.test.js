@@ -27,9 +27,10 @@ test('aluno e empresa recebem apenas suas ações e nome vazio usa o perfil', ()
   assert.equal(student.cards[0].href, 'resgatar-vantagens.html?alunoId=2');
   assert.equal(company.profileLabel, 'Empresa parceira');
   assert.equal(student.cards[4].href, 'aluno.html');
-  assert.equal(company.cards.length, 2);
+  assert.equal(company.cards.length, 3);
   assert.equal(company.cards[0].href, 'vantagens.html?empresaId=3');
-  assert.equal(company.cards[1].href, 'empresa.html');
+  assert.equal(company.cards[1].href, 'empresa.html#resgatesEmpresa');
+  assert.equal(company.cards[2].href, 'empresa.html');
   assert.ok(student.cards.every(card => !card.href.includes('empresa')));
   assert.ok(company.cards.every(card => !card.href.includes('aluno')));
 });
@@ -65,11 +66,12 @@ test('renderiza dados como texto, ignora perfil da URL e logout encerra sessão'
   assert.equal(document.nodes.dashboardTitle.textContent, 'Olá, <img!');
   assert.equal(document.nodes.profileLabel.textContent, 'Empresa parceira');
   const cards = document.nodes.actionGrid.children;
-  assert.equal(cards.length, 2);
+  assert.equal(cards.length, 3);
   assert.equal(cards[0].attributes.href, 'vantagens.html?empresaId=3');
   assert.ok(cards[0].children.some(child => child.textContent === 'Gestão de Vantagens'));
-  assert.equal(cards[1].attributes.href, 'empresa.html');
-  assert.ok(cards[1].children.some(child => /perfil|conta/i.test(child.textContent)));
+  assert.equal(cards[1].attributes.href, 'empresa.html#resgatesEmpresa');
+  assert.equal(cards[2].attributes.href, 'empresa.html');
+  assert.ok(cards[2].children.some(child => /perfil|conta/i.test(child.textContent)));
   document.nodes.logoutButton.click();
   assert.equal(cleared, true);
   assert.equal(location.href, 'index.html');

@@ -76,3 +76,6 @@
 @media (prefers-reduced-motion: reduce) {
   .account-portal *, .account-portal *::before, .account-portal *::after { transition: none !important; }
 }
+.account-portal .empresa-profile { flex-direction: column; align-items: center; gap: 1.5rem; }
+#estadoResgateEmpresa { margin: 1rem 0; overflow-wrap: anywhere; }
+#btnConfirmarResgate[hidden] { display: none; }

@@ -99,6 +99,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     viewProfileCard.style.display = 'block';
     editProfileCard.style.display = 'none';
+    if (window.location.hash === '#resgatesEmpresa') {
+      document.getElementById('resgatesEmpresa').scrollIntoView({ block: 'start' });
+    }
   }
 
   function setupEvents() {

@@ -28,6 +28,7 @@ test('cardsFor entrega somente ações do professor com seu id', () => {
 test('cardsFor entrega somente ações da empresa com seu id', () => {
   assert.deepEqual(cardsFor({ id: 5, perfil: 'EMPRESA' }).map(card => card.href), [
     'vantagens.html?empresaId=5',
+    'empresa.html#resgatesEmpresa',
     'empresa.html'
   ]);
 });

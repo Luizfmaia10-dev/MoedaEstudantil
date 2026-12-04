@@ -7,6 +7,8 @@ import moedaEstudantil.beneficio.TipoPoliticaBeneficio;
 import moedaEstudantil.model.Aluno;
 import moedaEstudantil.model.Conta;
 import moedaEstudantil.model.EmpresaParceira;
+import moedaEstudantil.model.EstornoResgate;
+import moedaEstudantil.model.TipoTransacao;
 import moedaEstudantil.model.ResgateVantagem;
 import moedaEstudantil.model.Vantagem;
 import moedaEstudantil.repository.AlunoRepository;
@@ -221,6 +223,73 @@ class ResgateVantagemServiceTest {
         var resultado = service.cancelar(4L, 99L);
 
         assertEquals(StatusResgate.CANCELADO, resultado.status());
+        assertEquals(110, conta.getSaldoCorrente());
+        ArgumentCaptor<EstornoResgate> captor = ArgumentCaptor.forClass(EstornoResgate.class);
+        verify(transacaoRepository).save(captor.capture());
+        assertEquals(40, captor.getValue().getQuantidade());
+        assertEquals(TipoTransacao.ENTRADA, captor.getValue().getTipoMovimentacao());
+        assertSame(resgate, captor.getValue().getResgate());
+        assertSame(conta, captor.getValue().getConta());
+        verify(contaRepository).save(conta);
+    }
+
+    @Test
+    void estornaSomenteCustoPagoMesmoAposAlterarVantagemENaoEstornaDuasVezes() {
+        ResgateVantagem resgate = resgateAguardandoUtilizacao();
+        resgate.setQuantidade(32); // Custo com desconto no momento do resgate.
+        vantagem.setCustoMoedas(200);
+        when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgate));
+
+        service.cancelar(4L, 99L);
+        assertEquals(102, conta.getSaldoCorrente());
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> service.cancelar(4L, 99L)).getStatusCode().value());
+        assertEquals(102, conta.getSaldoCorrente());
+        verify(contaRepository, times(1)).save(conta);
+        verify(transacaoRepository, times(1)).save(any(EstornoResgate.class));
+    }
+
+    @Test
+    void cancelamentoPorOutroAlunoNaoAlteraSaldoNemCriaEstorno() {
+        when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgateAguardandoUtilizacao()));
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.cancelar(8L, 99L)).getStatusCode().value());
+        verify(contaRepository, never()).save(any());
+        verify(transacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelamentoDeResgateConfirmadoOuExpiradoNaoEstorna() {
+        for (StatusResgate status : List.of(StatusResgate.CONFIRMADO, StatusResgate.EXPIRADO)) {
+            ResgateVantagem resgate = resgateAguardandoUtilizacao();
+            resgate.setStatus(status);
+            when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgate));
+            assertEquals(409, assertThrows(ResponseStatusException.class,
+                    () -> service.cancelar(4L, 99L)).getStatusCode().value());
+        }
+        assertEquals(70, conta.getSaldoCorrente());
+        verify(contaRepository, never()).save(any());
+        verify(transacaoRepository, never()).save(any(EstornoResgate.class));
+    }
+
+    @Test
+    void extratoPreservaDebitoEExibeStatusEEstornoComoEntrada() {
+        ResgateVantagem resgate = resgateAguardandoUtilizacao();
+        when(transacaoRepository.findResgateById(99L)).thenReturn(Optional.of(resgate));
+        service.cancelar(4L, 99L);
+        ArgumentCaptor<EstornoResgate> captor = ArgumentCaptor.forClass(EstornoResgate.class);
+        verify(transacaoRepository).save(captor.capture());
+        when(transacaoRepository.findByContaIdOrderByDataHoraDescIdDesc(4L))
+                .thenReturn(List.of(captor.getValue(), resgate));
+
+        var extrato = new ExtratoService(contaRepository, transacaoRepository).gerarExtrato(4L, "RESGATE").orElseThrow();
+        assertEquals(110, extrato.getSaldoAtual());
+        assertEquals(2, extrato.getTransacoes().size());
+        assertEquals("ENTRADA", extrato.getTransacoes().get(0).getMovimentacao());
+        assertEquals("Estorno do resgate #99", extrato.getTransacoes().get(0).getDescricao());
+        assertNull(extrato.getTransacoes().get(0).getStatusResgate());
+        assertEquals("SAIDA", extrato.getTransacoes().get(1).getMovimentacao());
+        assertEquals("CANCELADO", extrato.getTransacoes().get(1).getStatusResgate());
     }
 
     @Test
@@ -248,6 +317,9 @@ class ResgateVantagemServiceTest {
         ResgateVantagem resgate = new ResgateVantagem();
         resgate.setId(99L);
         resgate.setAluno(aluno);
+        resgate.setConta(conta);
+        resgate.setQuantidade(40);
+        resgate.setTipoMovimentacao(TipoTransacao.SAIDA);
         resgate.setVantagem(vantagem);
         resgate.setStatus(StatusResgate.AGUARDANDO_UTILIZACAO);
         resgate.setCodigoCupom("DOC-12345678");

@@ -96,12 +96,14 @@ Este documento apresenta a especificação técnica consolidada das **três func
 - **Controle de concorrência:** `@Lock(LockModeType.PESSIMISTIC_WRITE)` em `findResgateById` serializa tentativas simultâneas sobre o mesmo resgate.
 - **Semântica HTTP clara:** `404` para resgate inexistente, `403` para usuário não autorizado e `409 Conflict` para transições inválidas ou em estados terminais.
 - **Compatibilidade retroativa:** `ResgateVantagem.getStatus()` retorna `AGUARDANDO_UTILIZACAO` quando registros antigos possuírem `status_resgate` nulo.
+- **Estorno no cancelamento:** uma transição válida para `CANCELADO` devolve o valor de `ResgateVantagem.quantidade` (custo efetivamente pago, incluindo o desconto original). A conta é bloqueada durante a atualização. O débito é preservado e uma `EstornoResgate` de entrada é gravada na mesma transação, com referência única ao resgate original. Estados terminais não permitem outro estorno; expiração não devolve moedas.
 
 ### 2.4 Estratégias de Integração com os Módulos Existentes
 
 - **Model/Repository:** nova coluna `status_resgate` em `ResgateVantagem` e query bloqueante `findResgateById` em `TransacaoRepository`.
 - **API REST:** `ResgateResultadoDTO` foi estendido com `resgateId` e `status`; novos endpoints foram adicionados sem quebrar `GET /api/alunos/{alunoId}/vantagens` nem `POST /api/alunos/{alunoId}/resgates/{vantagemId}`.
 - **Integração com Factory Method (2.4):** a verificação de expiração consome diretamente `ResgateVantagem.dataValidadeDocumento`, definida no momento da emissão do documento.
+- **Frontend:** `extrato.html` mostra número e status do resgate, consulta o estado atualizado e oferece **Cancelar e estornar moedas** enquanto aguarda utilização. Após cancelar, recarrega o saldo e os lançamentos. O painel da empresa oferece **Confirmar Resgates**, que abre `empresa.html#resgatesEmpresa`: a empresa informa o número mostrado no extrato do aluno, consulta o cupom e confirma a entrega. As telas consomem os três endpoints de State por `estado-resgate-api.js` e exibem erros de autorização ou conflito retornados pelo backend.
 
 ---
 

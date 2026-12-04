@@ -9,6 +9,7 @@ import moedaEstudantil.dto.EstadoResgateDTO;
 import moedaEstudantil.dto.ResgateResultadoDTO;
 import moedaEstudantil.model.Aluno;
 import moedaEstudantil.model.Conta;
+import moedaEstudantil.model.EstornoResgate;
 import moedaEstudantil.model.ResgateVantagem;
 import moedaEstudantil.model.TipoTransacao;
 import moedaEstudantil.model.Vantagem;
@@ -174,11 +175,31 @@ public class ResgateVantagemService {
 
     @Transactional
     public EstadoResgateDTO cancelar(Long alunoId, Long resgateId) {
+        // Bloqueia antes de carregar o resgate e sua conta no contexto JPA, evitando
+        // saldo desatualizado quando resgates diferentes sao cancelados em paralelo.
+        var contaBloqueada = contaRepository.findByUsuarioIdParaAtualizacao(alunoId);
         ResgateVantagem resgate = atualizarExpiracao(buscarResgate(resgateId));
         if (!resgate.getAluno().getId().equals(alunoId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "O resgate pertence a outro aluno.");
         }
-        return transicionar(resgate, EventoResgate.CANCELAR);
+        // Valida o estado antes de creditar. O bloqueio do resgate impede estorno duplicado.
+        StatusResgate proximo = maquinaEstado.transicionar(resgate.getStatus(), EventoResgate.CANCELAR);
+        Conta conta = contaBloqueada
+                .orElseThrow(() -> erro("O aluno nao possui conta."));
+        int valorPago = resgate.getQuantidade();
+        conta.setSaldoCorrente(Math.addExact(MovimentacaoSaldo.saldo(conta), valorPago));
+        contaRepository.save(conta);
+
+        EstornoResgate estorno = new EstornoResgate();
+        estorno.setResgate(resgate);
+        estorno.setConta(conta);
+        estorno.setQuantidade(valorPago);
+        estorno.setTipoMovimentacao(TipoTransacao.ENTRADA);
+        estorno.setDataHora(new Date());
+        transacaoRepository.save(estorno);
+        resgate.setStatus(proximo);
+        transacaoRepository.save(resgate);
+        return estado(resgate);
     }
 
     @Transactional
