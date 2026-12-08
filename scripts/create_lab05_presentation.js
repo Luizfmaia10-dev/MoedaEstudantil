@@ -47,18 +47,18 @@ const card = ({x,y,w,h,accent,title,body,tag,mark}) => `${rect(x,y,w,h,C.panel,C
 const doc = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${defs}${body}</svg>`;
 
 const notes = [
-  'ABERTURA — 25 s\nApresente a Release 3 como evolução arquitetural do fluxo de resgate. O objetivo não foi apenas adicionar telas, mas criar pontos de extensão claros para regras, estados e documentos.\n\nFonte: LABDESENV_5 (2).pdf; docs/especificacao-tecnica-lab05.md.',
-  'PROBLEMA — 40 s\nMostre que são três eixos de mudança diferentes. Colocá-los em condicionais no mesmo serviço tornaria o fluxo frágil e difícil de testar.\n\nFonte: LABDESENV_5 (2).pdf.',
-  'SOLUÇÃO — 40 s\nExplique a correspondência direta entre problema e padrão. Cada padrão elimina uma fonte específica de condicionais crescentes.\n\nFonte: docs/especificacao-tecnica-lab05.md.',
-  'STRATEGY — 50 s\nA CalculadoraBeneficio recebe as implementações por injeção Spring e as indexa por tipo. O resgate salva um snapshot imutável.\n\nClasses: PoliticaBeneficio, quatro estratégias, CalculadoraBeneficio e AplicacaoBeneficio.',
-  'STATE — 50 s\nO status é persistido como enum, mas as regras ficam nas classes de estado. Estados terminais bloqueiam novos eventos com HTTP 409.\n\nFonte: EstadoResgate, MaquinaEstadoResgate e ResgateVantagemService.',
-  'FACTORY METHOD — 50 s\nEmissorDocumentoResgate concentra validação e geração do código. O método de fábrica é sobrescrito por três creators e resolvido por categoria.\n\nFonte: docs/especificacao-tecnica-lab05.md.',
-  'FLUXO — 55 s\nPercorra da esquerda para a direita. Strategy calcula; o saldo é debitado; Factory emite; State libera utilização. Tudo ocorre na mesma transação.',
-  'MVC — 45 s\nOs padrões não substituem o MVC. Eles entram na camada de domínio/serviço como mecanismos de variação. Controllers continuam finos e repositórios persistem.',
-  'ANTES E DEPOIS — 45 s\nCompare a versão anterior, fixa, com a versão atual: interfaces, implementações, registries e snapshots persistidos.\n\nFonte: diagrama-classes-v2.pdf e diagrama-classes-v3.md.',
-  'IMPLANTAÇÃO — 60 s\nO navegador consome o Spring Boot por HTTP. A aplicação usa MySQL, sistema de arquivos, SMTP/Resend e Ollama opcional com fallback local.\n\nÍcones: Simple Icons. Fonte: lab05-modelos-atualizados.md.',
-  'VALIDAÇÃO — 50 s\nDemonstre: empresa configura a política/categoria; aluno resgata; empresa confirma ou aluno cancela. Os totais são da última execução completa na branch lab5.',
-  'FECHAMENTO — 25 s\nRetome extensibilidade, segurança no ciclo de vida e rastreabilidade pelos snapshots. Abra para perguntas.'
+  'INTEGRANTE 1 — 20 s\n“Vamos apresentar a evolução do Sistema de Moeda Estudantil. Nesta release aplicamos Strategy, State e Factory Method para melhorar o fluxo de resgate.”',
+  'INTEGRANTE 1 — 25 s\n“O resgate possuía três pontos de mudança: calcular o benefício, controlar o estado e emitir documentos diferentes. Concentrar tudo no mesmo fluxo aumentaria o acoplamento.”',
+  'INTEGRANTE 1 — 25 s\n“Separamos cada responsabilidade com um padrão específico. Strategy cuida do cálculo, State das transições e Factory Method da criação dos documentos.”',
+  'INTEGRANTE 1 — 30 s\n“O Strategy permite trocar a política de benefício sem alterar o serviço de resgate. O resultado aplicado também fica salvo como snapshot, preservando o histórico.”',
+  'INTEGRANTE 2 — 30 s\n“O State controla quais ações são válidas em cada etapa do resgate. Depois de confirmado, cancelado ou expirado, o resgate não aceita novas transições.”',
+  'INTEGRANTE 2 — 30 s\n“O Factory Method escolhe o documento pela categoria da vantagem. Assim, restaurante gera cupom, mensalidade gera comprovante e produto gera voucher.”',
+  'INTEGRANTE 2 — 30 s\n“No fluxo completo, o Strategy calcula, a conta é debitada, a Factory emite o documento e o State libera a utilização. Tudo acontece na mesma transação.”',
+  'INTEGRANTE 2 — 25 s\n“Os padrões foram integrados sem quebrar o MVC. Controllers recebem as ações, Services coordenam as regras e Repositories persistem os dados.”',
+  'INTEGRANTE 3 — 25 s\n“Antes, o resgate tinha regras fixas e não possuía ciclo de vida. Agora temos contratos extensíveis e snapshots que mantêm o modelo alinhado ao código.”',
+  'INTEGRANTE 3 — 30 s\n“O navegador acessa a aplicação Spring Boot, que usa Java e MySQL. E-mail e Ollama são serviços externos, sendo a integração com IA opcional.”',
+  'INTEGRANTE 3 — 25 s\n“Validamos a solução com testes Java, JavaScript e compilação dos diagramas. Na demonstração mostramos o cadastro, o resgate e a confirmação ou cancelamento.”',
+  'INTEGRANTE 3 — 20 s\n“Com os três padrões, o resgate ficou extensível, seguro e rastreável. Isso facilita novas regras sem comprometer o histórico ou o fluxo atual.”'
 ];
 
 const slides = [];
@@ -154,10 +154,10 @@ async function main() {
     if ([0,6,9].includes(i)) s.addImage({path:gif,x:i===0?7.55:i===6?0.85:7.9,y:i===0?4.32:i===6?6.03:6.72,w:i===6?11.65:4.25,h:0.28,transparency:0});
     if (typeof s.addNotes==='function') s.addNotes(notes[i]);
   }
-  const pptxPath=path.join(OUT,'Sistema-Moeda-Estudantil-Lab05.pptx'); await pptx.writeFile({fileName:pptxPath}); await addTransitions(pptxPath);
+  const pptxPath=path.join(OUT,'Sistema-Moeda-Estudantil-Lab05-3-Integrantes.pptx'); await pptx.writeFile({fileName:pptxPath}); await addTransitions(pptxPath);
   const pdf=await PDFDocument.create();
   for(const p of pngs){ const img=await pdf.embedPng(fs.readFileSync(p)); const page=pdf.addPage([960,540]); page.drawImage(img,{x:0,y:0,width:960,height:540}); }
-  const pdfPath=path.join(OUT,'Sistema-Moeda-Estudantil-Lab05.pdf'); fs.writeFileSync(pdfPath,await pdf.save());
+  const pdfPath=path.join(OUT,'Sistema-Moeda-Estudantil-Lab05-3-Integrantes.pdf'); fs.writeFileSync(pdfPath,await pdf.save());
   console.log(`PPTX=${pptxPath}`); console.log(`PDF=${pdfPath}`); console.log(`RENDERS=${RENDERS}`);
 }
 
